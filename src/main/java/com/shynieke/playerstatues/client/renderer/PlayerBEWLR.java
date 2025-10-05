@@ -50,7 +50,7 @@ public class PlayerBEWLR extends BlockEntityWithoutLevelRenderer {
 				} else if (tag.contains("PlayerProfile", 8) && !Util.isBlank(tag.getString("PlayerProfile"))) {
 					gameprofile = new GameProfile((UUID)null, tag.getString("PlayerProfile"));
 					tag.remove("PlayerProfile");
-					SkullBlockEntity.updateGameprofile(gameprofile, (profile) ->
+					SkinUtil.updateGameProfile(gameprofile, (profile) ->
 							tag.put("PlayerProfile", NbtUtils.writeGameProfile(new CompoundTag(), profile))
 					);
 				}

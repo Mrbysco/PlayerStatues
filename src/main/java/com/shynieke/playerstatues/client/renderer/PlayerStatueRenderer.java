@@ -6,7 +6,7 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture.Type;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.shynieke.playerstatues.client.model.PlayerStatueModel;
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 
-public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatuesStatue, PlayerStatueModel> {
+public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, PlayerStatueModel> {
 	private final PlayerStatueModel playerModel;
 	private final PlayerStatueModel slimPlayerModel;
 	public static final ResourceLocation defaultTexture = DefaultPlayerSkin.getDefaultSkin();
@@ -50,7 +50,7 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatuesStat
 
 	@NotNull
 	@Override
-	public ResourceLocation getTextureLocation(PlayerStatuesStatue playerStatue) {
+	public ResourceLocation getTextureLocation(PlayerStatue playerStatue) {
 		return playerStatue.getGameProfile()
 				.map(this::getSkin)
 				.orElse(defaultTexture);
@@ -72,7 +72,7 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatuesStat
 	}
 
 	@Override
-	public void render(PlayerStatuesStatue playerStatue, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLightIn) {
+	public void render(PlayerStatue playerStatue, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLightIn) {
 		this.model = playerStatue.isSlim() ? this.slimPlayerModel : playerModel;
 		poseStack.translate(0, playerStatue.getYOffsetData(), 0);
 		if (playerStatue.clientLock > 0) {
@@ -83,12 +83,12 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatuesStat
 	}
 
 	@Override
-	protected boolean shouldShowName(PlayerStatuesStatue playerStatue) {
+	protected boolean shouldShowName(PlayerStatue playerStatue) {
 		return playerStatue.isCustomNameVisible();
 	}
 
 	@Override
-	protected void setupRotations(PlayerStatuesStatue playerStatue, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {
+	protected void setupRotations(PlayerStatue playerStatue, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {
 		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - rotationYaw));
 		float f = (float) (playerStatue.level().getGameTime() - playerStatue.punchCooldown) + partialTicks;
 		if (f < 5.0F) {
@@ -102,12 +102,12 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatuesStat
 	}
 
 	@Override
-	protected void scale(PlayerStatuesStatue playerStatue, PoseStack poseStack, float partialTickTime) {
+	protected void scale(PlayerStatue playerStatue, PoseStack poseStack, float partialTickTime) {
 		float f = 0.9375F;
 		poseStack.scale(f, f, f);
 	}
 
-	public static boolean isPlayerUpsideDown(PlayerStatuesStatue playerStatue) {
+	public static boolean isPlayerUpsideDown(PlayerStatue playerStatue) {
 		if (playerStatue.getGameProfile().isPresent()) {
 			GameProfile profile = playerStatue.getGameProfile().get();
 			String s = ChatFormatting.stripFormatting(profile.getName());

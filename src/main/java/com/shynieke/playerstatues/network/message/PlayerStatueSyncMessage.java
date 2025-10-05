@@ -1,6 +1,6 @@
 package com.shynieke.playerstatues.network.message;
 
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -43,7 +43,7 @@ public class PlayerStatueSyncMessage {
 				final ServerPlayer player = ctx.getSender();
 				final ServerLevel serverLevel = ctx.getSender().serverLevel();
 				Entity entity = serverLevel.getEntity(this.entityUUID);
-				if (entity instanceof PlayerStatuesStatue playerStatue && player != null) {
+				if (entity instanceof PlayerStatue playerStatue && player != null) {
 					if (!playerStatue.isLocked() || (playerStatue.getLockedBy().equals(player.getUUID()))) {
 						CompoundTag entityTag = playerStatue.saveWithoutId(new CompoundTag());
 						CompoundTag entityTagCopy = entityTag.copy();

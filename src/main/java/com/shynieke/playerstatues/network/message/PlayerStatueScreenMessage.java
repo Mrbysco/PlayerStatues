@@ -1,6 +1,6 @@
 package com.shynieke.playerstatues.network.message;
 
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +33,7 @@ public class PlayerStatueScreenMessage {
 			if (ctx.getDirection().getReceptionSide().isClient()) {
 				Minecraft mc = Minecraft.getInstance();
 				Entity entity = mc.level.getEntity(entityID);
-				if (entity instanceof PlayerStatuesStatue playerStatue) {
+				if (entity instanceof PlayerStatue playerStatue) {
 					com.shynieke.playerstatues.client.screen.PlayerPoseScreen.openScreen(playerStatue);
 				}
 			}

@@ -60,7 +60,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-public class PlayerStatuesStatue extends LivingEntity {
+public class PlayerStatue extends LivingEntity {
 	private static final Rotations DEFAULT_HEAD_ROTATION = new Rotations(0.0F, 0.0F, 0.0F);
 	private static final Rotations DEFAULT_BODY_ROTATION = new Rotations(0.0F, 0.0F, 0.0F);
 	private static final Rotations DEFAULT_LEFTARM_ROTATION = new Rotations(-10.0F, 0.0F, -10.0F);
@@ -69,18 +69,18 @@ public class PlayerStatuesStatue extends LivingEntity {
 	private static final Rotations DEFAULT_RIGHTLEG_ROTATION = new Rotations(1.0F, 0.0F, 1.0F);
 
 	private static final String DEFAULT_MODEL = PlayerStatueData.MODEL_TYPE.AUTO.name();
-	private static final EntityDataAccessor<Optional<GameProfile>> GAMEPROFILE = SynchedEntityData.defineId(PlayerStatuesStatue.class, ModSerializers.OPTIONAL_GAME_PROFILE.get());
-	public static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.BYTE);
-	public static final EntityDataAccessor<Float> Y_OFFSET = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.FLOAT);
-	public static final EntityDataAccessor<Rotations> HEAD_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<Rotations> BODY_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<Rotations> LEFT_ARM_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<Rotations> RIGHT_ARM_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<Rotations> LEFT_LEG_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<Rotations> RIGHT_LEG_ROTATION = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ROTATIONS);
-	public static final EntityDataAccessor<String> MODEL_TYPE = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.STRING);
-	public static final EntityDataAccessor<Optional<UUID>> LOCKED_BY_UUID = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.OPTIONAL_UUID);
-	public static final EntityDataAccessor<ItemStack> USED_UPGRADE_ITEM = SynchedEntityData.defineId(PlayerStatuesStatue.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDataAccessor<Optional<GameProfile>> GAMEPROFILE = SynchedEntityData.defineId(PlayerStatue.class, ModSerializers.OPTIONAL_GAME_PROFILE.get());
+	public static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.BYTE);
+	public static final EntityDataAccessor<Float> Y_OFFSET = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.FLOAT);
+	public static final EntityDataAccessor<Rotations> HEAD_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<Rotations> BODY_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<Rotations> LEFT_ARM_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<Rotations> RIGHT_ARM_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<Rotations> LEFT_LEG_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<Rotations> RIGHT_LEG_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
+	public static final EntityDataAccessor<String> MODEL_TYPE = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.STRING);
+	public static final EntityDataAccessor<Optional<UUID>> LOCKED_BY_UUID = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.OPTIONAL_UUID);
+	public static final EntityDataAccessor<ItemStack> USED_UPGRADE_ITEM = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ITEM_STACK);
 
 	private final NonNullList<ItemStack> handItems = NonNullList.withSize(2, ItemStack.EMPTY);
 	private final NonNullList<ItemStack> armorItems = NonNullList.withSize(4, ItemStack.EMPTY);
@@ -97,11 +97,11 @@ public class PlayerStatuesStatue extends LivingEntity {
 	private Rotations leftLegRotation = DEFAULT_LEFTLEG_ROTATION;
 	private Rotations rightLegRotation = DEFAULT_RIGHTLEG_ROTATION;
 
-	public PlayerStatuesStatue(EntityType<? extends PlayerStatuesStatue> entityType, Level level) {
+	public PlayerStatue(EntityType<? extends PlayerStatue> entityType, Level level) {
 		super(entityType, level);
 	}
 
-	public PlayerStatuesStatue(Level level, double posX, double posY, double posZ) {
+	public PlayerStatue(Level level, double posX, double posY, double posZ) {
 		this(ModEntities.PLAYER_STATUE_ENTITY.get(), level);
 		this.setPos(posX, posY, posZ);
 	}

@@ -6,7 +6,7 @@ import com.shynieke.playerstatues.client.screen.widget.EnumCycleButton;
 import com.shynieke.playerstatues.client.screen.widget.NumberFieldBox;
 import com.shynieke.playerstatues.client.screen.widget.ToggleButton;
 import com.shynieke.playerstatues.config.PlayerStatuesConfig;
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import com.shynieke.playerstatues.network.ModNetworking;
 import com.shynieke.playerstatues.network.message.PlayerStatueSyncMessage;
 import com.shynieke.playerstatues.util.PlayerStatueData;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.NotNull;
 @SuppressWarnings("rawtypes")
 @OnlyIn(Dist.CLIENT)
 public class PlayerPoseScreen extends Screen {
-	private final PlayerStatuesStatue playerStatueEntity;
+	private final PlayerStatue playerStatueEntity;
 	private final PlayerStatueData playerStatueData;
 
 	private final String[] buttonLabels = new String[]{"small", "rotation", "y_offset", "locked", "name_visible", "gravity", "model_type"};
@@ -50,7 +50,7 @@ public class PlayerPoseScreen extends Screen {
 
 	private Vec3 lastSendOffset = new Vec3(0, 0, 0);
 
-	public PlayerPoseScreen(PlayerStatuesStatue playerStatue) {
+	public PlayerPoseScreen(PlayerStatue playerStatue) {
 		super(GameNarrator.NO_TITLE);
 
 		this.playerStatueEntity = playerStatue;
@@ -66,7 +66,7 @@ public class PlayerPoseScreen extends Screen {
 			this.sliderLabels[i] = I18n.get(String.format("%s.pose.gui.label." + this.sliderLabels[i], PlayerStatuesMod.MOD_ID));
 	}
 
-	public static void openScreen(PlayerStatuesStatue playerStatue) {
+	public static void openScreen(PlayerStatue playerStatue) {
 		Minecraft.getInstance().setScreen(new PlayerPoseScreen(playerStatue));
 	}
 

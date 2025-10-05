@@ -1,7 +1,7 @@
 package com.shynieke.playerstatues.client.model;
 
 import com.google.common.collect.ImmutableList;
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-public class PlayerStatueModel extends PlayerModel<PlayerStatuesStatue> {
+public class PlayerStatueModel extends PlayerModel<PlayerStatue> {
 
 	public PlayerStatueModel(ModelPart modelPart, boolean slim) {
 		super(modelPart, slim);
@@ -34,7 +34,7 @@ public class PlayerStatueModel extends PlayerModel<PlayerStatuesStatue> {
 	}
 
 	@Override
-	public void setupAnim(PlayerStatuesStatue entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+	public void setupAnim(PlayerStatue entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		this.head.xRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getX();
 		this.head.yRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getY();
 		this.head.zRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getZ();

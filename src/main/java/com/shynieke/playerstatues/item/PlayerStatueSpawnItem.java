@@ -1,7 +1,7 @@
 package com.shynieke.playerstatues.item;
 
 import com.mojang.authlib.GameProfile;
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import com.shynieke.playerstatues.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +50,7 @@ public class PlayerStatueSpawnItem extends Item {
 			}
 
 			EntityType<?> type = ModEntities.PLAYER_STATUE_ENTITY.get();
-			if (type.spawn((ServerLevel) level, stack, context.getPlayer(), relativePos, MobSpawnType.SPAWN_EGG, true, !Objects.equals(pos, relativePos) && direction == Direction.UP) instanceof PlayerStatuesStatue playerStatue) {
+			if (type.spawn((ServerLevel) level, stack, context.getPlayer(), relativePos, MobSpawnType.SPAWN_EGG, true, !Objects.equals(pos, relativePos) && direction == Direction.UP) instanceof PlayerStatue playerStatue) {
 				float f = (float) Mth.floor((Mth.wrapDegrees(context.getRotation() - 180.0F) + 22.5F) / 45.0F) * 45.0F;
 
 				if (!stack.hasCustomHoverName()) {

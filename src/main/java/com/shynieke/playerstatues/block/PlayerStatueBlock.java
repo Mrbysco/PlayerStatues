@@ -3,7 +3,7 @@ package com.shynieke.playerstatues.block;
 import com.mojang.authlib.GameProfile;
 import com.shynieke.playerstatues.PlayerStatuesMod;
 import com.shynieke.playerstatues.blockentity.PlayerBlockEntity;
-import com.shynieke.playerstatues.entity.PlayerStatuesStatue;
+import com.shynieke.playerstatues.entity.PlayerStatue;
 import com.shynieke.playerstatues.registry.ModEntities;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import net.minecraft.ChatFormatting;
@@ -243,9 +243,9 @@ public class PlayerStatueBlock extends AbstractBaseBlock {
 			} else {
 				if (stack.is(PlayerStatuesMod.UPGRADE_ITEM)) {
 					if (level instanceof ServerLevel serverLevel) {
-						Consumer<PlayerStatuesStatue> consumer = EntityType.appendCustomEntityStackConfig((statue) -> {
+						Consumer<PlayerStatue> consumer = EntityType.appendCustomEntityStackConfig((statue) -> {
 						}, serverLevel, stack, playerIn);
-						PlayerStatuesStatue playerStatueEntity = ModEntities.PLAYER_STATUE_ENTITY.get().create(serverLevel, stack.getTag(), consumer, pos, MobSpawnType.SPAWN_EGG, true, true);
+						PlayerStatue playerStatueEntity = ModEntities.PLAYER_STATUE_ENTITY.get().create(serverLevel, stack.getTag(), consumer, pos, MobSpawnType.SPAWN_EGG, true, true);
 						if (playerStatueEntity == null) {
 							return InteractionResult.FAIL;
 						}
