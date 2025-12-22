@@ -23,9 +23,11 @@ import net.minecraft.world.item.component.ResolvableProfile;
 import org.jetbrains.annotations.NotNull;
 
 public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, PlayerStatueModel> {
+	private final SkinManager skinmanager;
 	private final PlayerStatueModel playerModel;
 	private final PlayerStatueModel slimPlayerModel;
 	public static final ResourceLocation defaultTexture = DefaultPlayerSkin.getDefaultTexture();
+	public boolean isSlim = false;
 
 	public PlayerStatueRenderer(EntityRendererProvider.Context context) {
 		this(context, false);
@@ -33,6 +35,7 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 
 	public PlayerStatueRenderer(EntityRendererProvider.Context context, boolean slim) {
 		super(context, new PlayerStatueModel(context.bakeLayer(ModelLayers.PLAYER), slim), 0.0F);
+		this.skinmanager = Minecraft.getInstance().getSkinManager();
 		this.playerModel = new PlayerStatueModel(context.bakeLayer(ModelLayers.PLAYER), false);
 		this.slimPlayerModel = new PlayerStatueModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
 
@@ -62,7 +65,12 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 
 	@Override
 	public void render(PlayerStatue playerStatue, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLightIn) {
-		this.model = playerStatue.isSlim() ? this.slimPlayerModel : playerModel;
+		ResolvableProfile resolvableProfile = playerStatue.getGameProfile().orElse(null);
+		if (resolvableProfile != null) {
+			if (resolvableProfile != null && isSlim != this.skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
+				isSlim = !isSlim;
+		}
+		this.model = this.isSlim ? this.slimPlayerModel : playerModel;
 		poseStack.translate(0, playerStatue.getYOffsetData(), 0);
 		if (playerStatue.clientLock > 0) {
 			playerStatue.xRotO = playerStatue.yBodyRot;

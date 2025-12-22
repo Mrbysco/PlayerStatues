@@ -19,14 +19,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
 
 public class PlayerBEWLR extends BlockEntityWithoutLevelRenderer {
+	private final SkinManager skinmanager;
 	private final StatuePlayerTileModel model;
 	private final StatuePlayerTileModel slimModel;
 	public boolean isSlim = false;
 
 	public PlayerBEWLR(BlockEntityRendererProvider.Context context) {
-		super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+		super(context.getBlockEntityRenderDispatcher(), context.getModelSet());
 		this.model = new StatuePlayerTileModel(context.bakeLayer(ClientHandler.PLAYER_STATUE), false);
 		this.slimModel = new StatuePlayerTileModel(context.bakeLayer(ClientHandler.PLAYER_STATUE_SLIM), false);
+		this.skinmanager = Minecraft.getInstance().getSkinManager();
 	}
 
 	@Override
@@ -53,8 +55,7 @@ public class PlayerBEWLR extends BlockEntityWithoutLevelRenderer {
 	}
 
 	public void renderItem(ResolvableProfile resolvableProfile, PoseStack poseStack, MultiBufferSource bufferSource, int combinedLight) {
-		SkinManager skinmanager = Minecraft.getInstance().getSkinManager();
-		if (resolvableProfile != null && isSlim != skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
+		if (resolvableProfile != null && isSlim != this.skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
 			isSlim = !isSlim;
 
 		VertexConsumer vertexConsumer = bufferSource.getBuffer(PlayerBER.getRenderType(resolvableProfile));

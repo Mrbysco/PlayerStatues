@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 @OnlyIn(Dist.CLIENT)
 public class PlayerBER implements BlockEntityRenderer<PlayerBlockEntity> {
+	private final SkinManager skinmanager;
 	private final StatuePlayerTileModel model;
 	private final StatuePlayerTileModel slimModel;
 	public boolean isSlim = false;
@@ -35,6 +36,7 @@ public class PlayerBER implements BlockEntityRenderer<PlayerBlockEntity> {
 	public PlayerBER(BlockEntityRendererProvider.Context context) {
 		this.model = new StatuePlayerTileModel(context.bakeLayer(ClientHandler.PLAYER_STATUE), false);
 		this.slimModel = new StatuePlayerTileModel(context.bakeLayer(ClientHandler.PLAYER_STATUE_SLIM), true);
+		this.skinmanager = Minecraft.getInstance().getSkinManager();
 	}
 
 	@Override
@@ -45,8 +47,7 @@ public class PlayerBER implements BlockEntityRenderer<PlayerBlockEntity> {
 		ResolvableProfile resolvableProfile = blockEntity.getPlayerProfile();
 
 		if (resolvableProfile != null) {
-			SkinManager skinmanager = Minecraft.getInstance().getSkinManager();
-			if (isSlim != skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
+			if (resolvableProfile != null && isSlim != this.skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
 				isSlim = !isSlim;
 		}
 
