@@ -10,15 +10,15 @@ import com.shynieke.playerstatues.datagen.server.ModRecipeProvider;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.data.event.GatherDataEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 import java.util.concurrent.CompletableFuture;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
 public class ModDatagen {
 	@SubscribeEvent
 	public static void gatherData(GatherDataEvent event) {
@@ -28,8 +28,8 @@ public class ModDatagen {
 		ExistingFileHelper helper = event.getExistingFileHelper();
 
 		if (event.includeServer()) {
-			generator.addProvider(event.includeServer(), new ModRecipeProvider(packOutput));
-			generator.addProvider(event.includeServer(), new ModLootProvider(packOutput));
+			generator.addProvider(event.includeServer(), new ModRecipeProvider(packOutput, lookupProvider));
+			generator.addProvider(event.includeServer(), new ModLootProvider(packOutput, lookupProvider));
 			ModBlockTagProvider blockTags = new ModBlockTagProvider(packOutput, lookupProvider, helper);
 			generator.addProvider(event.includeServer(), blockTags);
 			generator.addProvider(event.includeServer(), new ModItemTagProvider(packOutput, lookupProvider, blockTags, helper));

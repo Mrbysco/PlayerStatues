@@ -1,8 +1,5 @@
 package com.shynieke.playerstatues.client.renderer;
 
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture.Type;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.shynieke.playerstatues.client.model.PlayerStatueModel;
@@ -22,14 +19,13 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.SkinManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.component.ResolvableProfile;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Map;
 
 public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, PlayerStatueModel> {
 	private final PlayerStatueModel playerModel;
 	private final PlayerStatueModel slimPlayerModel;
-	public static final ResourceLocation defaultTexture = DefaultPlayerSkin.getDefaultSkin();
+	public static final ResourceLocation defaultTexture = DefaultPlayerSkin.getDefaultTexture();
 
 	public PlayerStatueRenderer(EntityRendererProvider.Context context) {
 		this(context, false);
@@ -56,19 +52,12 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 				.orElse(defaultTexture);
 	}
 
-	private ResourceLocation getSkin(GameProfile gameProfile) {
-		if (!gameProfile.isComplete()) {
+	private ResourceLocation getSkin(ResolvableProfile resolvableProfile) {
+		SkinManager skinmanager = Minecraft.getInstance().getSkinManager();
+		if (resolvableProfile != null)
+			return skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).texture();
+		else
 			return defaultTexture;
-		} else {
-			final Minecraft minecraft = Minecraft.getInstance();
-			SkinManager skinManager = minecraft.getSkinManager();
-			final Map<Type, MinecraftProfileTexture> loadSkinFromCache = skinManager.getInsecureSkinInformation(gameProfile); // returned map may or may not be typed
-			if (loadSkinFromCache.containsKey(Type.SKIN)) {
-				return skinManager.registerTexture(loadSkinFromCache.get(Type.SKIN), Type.SKIN);
-			} else {
-				return DefaultPlayerSkin.getDefaultSkin(gameProfile.getId());
-			}
-		}
 	}
 
 	@Override
@@ -88,7 +77,7 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 	}
 
 	@Override
-	protected void setupRotations(PlayerStatue playerStatue, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {
+	protected void setupRotations(PlayerStatue playerStatue, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks, float scale) {
 		poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - rotationYaw));
 		float f = (float) (playerStatue.level().getGameTime() - playerStatue.punchCooldown) + partialTicks;
 		if (f < 5.0F) {
@@ -109,8 +98,8 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 
 	public static boolean isPlayerUpsideDown(PlayerStatue playerStatue) {
 		if (playerStatue.getGameProfile().isPresent()) {
-			GameProfile profile = playerStatue.getGameProfile().get();
-			String s = ChatFormatting.stripFormatting(profile.getName());
+			ResolvableProfile profile = playerStatue.getGameProfile().get();
+			String s = ChatFormatting.stripFormatting(profile.name().orElse("steve"));
 			if ("Dinnerbone".equals(s) || "Grumm".equals(s)) {
 				return true;
 			}

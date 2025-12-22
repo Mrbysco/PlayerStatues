@@ -1,70 +1,96 @@
 package com.shynieke.playerstatues.blockentity;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import com.shynieke.playerstatues.PlayerStatuesMod;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import com.shynieke.playerstatues.util.SkinUtil;
-import net.minecraft.client.Minecraft;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Nameable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
+
 public class PlayerBlockEntity extends BlockEntity implements Nameable {
-	private GameProfile playerProfile;
-	private boolean isSlim = false;
+	@Nullable
+	private ResolvableProfile playerProfile;
 
 	public PlayerBlockEntity(BlockPos pos, BlockState state) {
 		super(ModRegistry.PLAYER.get(), pos, state);
 	}
 
 	@Override
-	public void load(CompoundTag compound) {
-		super.load(compound);
+	public void loadAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
+		super.loadAdditional(compound, lookupProvider);
 
-		if (compound.contains("PlayerProfile", 10)) {
-			this.setPlayerProfile(NbtUtils.readGameProfile(compound.getCompound("PlayerProfile")));
+		if (compound.contains("profile")) {
+			ResolvableProfile.CODEC
+					.parse(NbtOps.INSTANCE, compound.get("profile"))
+					.resultOrPartial(error -> PlayerStatuesMod.LOGGER.error("Failed to load profile from player statue: {}", error))
+					.ifPresent(this::setPlayerProfile);
 		}
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag compound) {
-		super.saveAdditional(compound);
+	public void saveAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
+		super.saveAdditional(compound, lookupProvider);
 		if (this.playerProfile != null) {
-			CompoundTag tag = new CompoundTag();
-			NbtUtils.writeGameProfile(tag, this.playerProfile);
-			compound.put("PlayerProfile", tag);
+			compound.put("profile", ResolvableProfile.CODEC.encodeStart(NbtOps.INSTANCE, this.playerProfile).getOrThrow());
 		}
 	}
 
 	@Override
-	public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+	public void saveToItem(ItemStack stack, HolderLookup.Provider registries) {
+		super.saveToItem(stack, registries);
+	}
+
+	@Override
+	protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+		super.applyImplicitComponents(input);
+		this.setPlayerProfileFromName(input.get(DataComponents.CUSTOM_NAME));
+		this.setPlayerProfile(input.get(DataComponents.PROFILE));
+	}
+
+	@Override
+	public void removeComponentsFromTag(CompoundTag tag) {
+		super.removeComponentsFromTag(tag);
+		tag.remove("profile");
+	}
+
+	@Override
+	public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
 		CompoundTag compoundNBT = pkt.getTag();
-		handleUpdateTag(compoundNBT);
+		handleUpdateTag(compoundNBT, lookupProvider);
 	}
 
 	@Override
-	public void handleUpdateTag(CompoundTag tag) {
-		super.handleUpdateTag(tag);
+	public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookupProvider) {
+		super.handleUpdateTag(tag, lookupProvider);
 	}
 
 	@Override
-	public CompoundTag getUpdateTag() {
+	public CompoundTag getUpdateTag(HolderLookup.Provider lookupProvider) {
 		CompoundTag nbt = new CompoundTag();
-		this.saveAdditional(nbt);
+		this.saveAdditional(nbt, lookupProvider);
 		return nbt;
 	}
 
 	@Override
 	public CompoundTag getPersistentData() {
 		CompoundTag nbt = new CompoundTag();
-		this.saveAdditional(nbt);
+		this.saveAdditional(nbt, level != null ? level.registryAccess() : VanillaRegistries.createLookup());
 		return nbt;
 	}
 
@@ -76,44 +102,56 @@ public class PlayerBlockEntity extends BlockEntity implements Nameable {
 
 	@Override
 	public boolean hasCustomName() {
-		return this.playerProfile != null && !this.playerProfile.getName().isEmpty();
+		return this.playerProfile != null && !this.playerProfile.name().isEmpty();
 	}
 
 	@Nullable
-	public GameProfile getPlayerProfile() {
+	public ResolvableProfile getPlayerProfile() {
 		return this.playerProfile;
 	}
 
-	public boolean isSlim() {
-		return this.isSlim;
-	}
-
-	public void setPlayerProfile(@Nullable GameProfile profile) {
+	public void setPlayerProfile(@Nullable ResolvableProfile profile) {
 		synchronized (this) {
 			this.playerProfile = profile;
-			if (this.level != null && this.level.isClientSide && this.playerProfile != null && this.playerProfile.isComplete()) {
-				Minecraft.getInstance().getSkinManager().registerSkins(this.playerProfile, (textureType, textureLocation, profileTexture) -> {
-					if (textureType.equals(MinecraftProfileTexture.Type.SKIN)) {
-						String metadata = profileTexture.getMetadata("model");
-						this.isSlim = metadata != null && metadata.equals("slim");
-					}
-				}, true);
-			}
 		}
 
 		this.updateOwnerProfile();
 	}
 
+	public void setPlayerProfileFromName(@Nullable Component component) {
+		if (this.playerProfile != null) {
+			return;
+		}
+		if (component != null) {
+			String stackName = component.getString().toLowerCase(Locale.ROOT);
+			boolean spaceFlag = stackName.contains(" ");
+			boolean emptyFlag = stackName.isEmpty();
+
+			if (!spaceFlag && !emptyFlag) {
+				GameProfile newProfile = new GameProfile(Util.NIL_UUID, stackName);
+				this.setPlayerProfile(new ResolvableProfile(newProfile));
+			}
+		} else {
+			this.setPlayerProfile(new ResolvableProfile(new GameProfile(Util.NIL_UUID, "steve")));
+		}
+	}
+
 	private void updateOwnerProfile() {
-		SkinUtil.updateGameProfile(this.playerProfile, (profile) -> {
-			this.playerProfile = profile;
+		if (this.playerProfile != null && !this.playerProfile.isResolved()) {
+			SkinUtil.resolve(this.playerProfile).thenAcceptAsync(profile -> {
+				this.playerProfile = profile;
+				this.setChanged();
+			}, SkinUtil.CHECKED_MAIN_THREAD_EXECUTOR);
+		} else {
 			this.setChanged();
-		});
+		}
 	}
 
 	@Override
 	public Component getName() {
-		return this.hasCustomName() ? Component.literal(this.playerProfile != null ? playerProfile.getName() : "") : Component.translatable("entity.player_statues.player_statue");
+		return this.hasCustomName() ? Component.literal(this.playerProfile != null ?
+				playerProfile.name().orElse("") : "") :
+				Component.translatable("entity.player_statues.player_statue");
 	}
 
 	@Nullable

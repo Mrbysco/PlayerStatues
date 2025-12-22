@@ -7,10 +7,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.client.model.generators.BlockStateProvider;
-import net.minecraftforge.client.model.generators.ModelFile;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModBlockstateProvider extends BlockStateProvider {
 	public ModBlockstateProvider(PackOutput packOutput, ExistingFileHelper helper) {
@@ -19,16 +19,16 @@ public class ModBlockstateProvider extends BlockStateProvider {
 
 	@Override
 	protected void registerStatesAndModels() {
-		for (RegistryObject<Block> registryObject : ModRegistry.BLOCKS.getEntries()) {
-			if (registryObject.get() instanceof AbstractBaseBlock) {
-				makeStatue(registryObject);
+		for (DeferredHolder<Block, ? extends Block> holder : ModRegistry.BLOCKS.getEntries()) {
+			if (holder.get() instanceof AbstractBaseBlock) {
+				makeStatue(holder);
 			}
 		}
 	}
 
-	private void makeStatue(RegistryObject<Block> registryObject) {
-		ModelFile model = models().getExistingFile(modLoc("block/" + registryObject.getId().getPath()));
-		getVariantBuilder(registryObject.get())
+	private void makeStatue(DeferredHolder<Block, ? extends Block> holder) {
+		ModelFile model = models().getExistingFile(modLoc("block/" + holder.getId().getPath()));
+		getVariantBuilder(holder.get())
 				.partialState().with(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
 				.modelForState().modelFile(model).addModel()
 				.partialState().with(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)

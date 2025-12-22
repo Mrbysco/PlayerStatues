@@ -15,7 +15,7 @@
     "PPP"
   ],
   "result": {
-    "item": "player_statues:player_statue"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "player_statues:player_statue"
+  }
 }

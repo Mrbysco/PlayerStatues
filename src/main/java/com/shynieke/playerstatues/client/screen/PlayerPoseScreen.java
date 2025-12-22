@@ -7,8 +7,7 @@ import com.shynieke.playerstatues.client.screen.widget.NumberFieldBox;
 import com.shynieke.playerstatues.client.screen.widget.ToggleButton;
 import com.shynieke.playerstatues.config.PlayerStatuesConfig;
 import com.shynieke.playerstatues.entity.PlayerStatue;
-import com.shynieke.playerstatues.network.ModNetworking;
-import com.shynieke.playerstatues.network.message.PlayerStatueSyncMessage;
+import com.shynieke.playerstatues.network.message.PlayerStatueSyncData;
 import com.shynieke.playerstatues.util.PlayerStatueData;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
@@ -24,9 +23,9 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("rawtypes")
@@ -89,13 +88,13 @@ public class PlayerPoseScreen extends Screen {
 		this.rotationTextField = new NumberFieldBox(this.font, 1 + offsetX, 1 + offsetY + rowOffset, 38, 17, Component.translatable("player_statues.pose.gui.label.rotation"));
 		this.rotationTextField.setValue(String.valueOf((int) this.playerStatueData.rotation));
 		this.rotationTextField.setMaxLength(4);
-		this.addWidget(this.rotationTextField);
+		this.addRenderableWidget(this.rotationTextField);
 
 		// Y Offset textbox
 		this.YOffsetTextField = new DecimalNumberFieldBox(this.font, 1 + offsetX, 1 + offsetY + rowOffset * 2, 38, 17, Component.translatable("player_statues.pose.gui.label.y_offset"));
 		this.YOffsetTextField.setValue(String.valueOf((float) Mth.clamp(this.playerStatueData.yOffset, -1, 1)));
 		this.YOffsetTextField.setMaxLength(5);
-		this.addWidget(this.YOffsetTextField);
+		this.addRenderableWidget(this.YOffsetTextField);
 
 		this.addRenderableWidget(this.lockButton = new ToggleButton.Builder(this.playerStatueData.isLocked(), (button) -> {
 			ToggleButton toggleButton = ((ToggleButton) button);
@@ -137,7 +136,7 @@ public class PlayerPoseScreen extends Screen {
 				this.poseTextFields[i].decimalPoints = 2;
 				this.poseTextFields[i].setMaxLength(6);
 			}
-			this.addWidget(this.poseTextFields[i]);
+			this.addRenderableWidget(this.poseTextFields[i]);
 		}
 
 		// copy & paste buttons
@@ -192,19 +191,9 @@ public class PlayerPoseScreen extends Screen {
 
 	@Override
 	public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-		this.renderBackground(guiGraphics);
-
 		// Draw gui title
 		guiGraphics.drawCenteredString(font, I18n.get(String.format("%s.pose.gui.title", PlayerStatuesMod.MOD_ID)),
 				this.width / 2, 20, 0xFFFFFF);
-
-		// Draw textboxes
-		this.rotationTextField.render(guiGraphics, mouseX, mouseY, partialTicks);
-		this.YOffsetTextField.render(guiGraphics, mouseX, mouseY, partialTicks);
-		for (NumberFieldBox textField : this.poseTextFields)
-			if (textField != null) {
-				textField.render(guiGraphics, mouseX, mouseY, partialTicks);
-			}
 
 		int offsetY = 50;
 
@@ -236,12 +225,6 @@ public class PlayerPoseScreen extends Screen {
 	public void tick() {
 		super.tick();
 		this.playerStatueEntity.clientLock = 5;
-		this.rotationTextField.tick();
-		this.YOffsetTextField.tick();
-		for (NumberFieldBox textField : this.poseTextFields)
-			if (textField != null) {
-				textField.tick();
-			}
 	}
 
 	@Override
@@ -254,7 +237,7 @@ public class PlayerPoseScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+	public boolean mouseScrolled(double mouseX, double mouseY, double delta, double delta2) {
 		var multiplier = Screen.hasShiftDown() ? 10.0f : 1.0f;
 		if (allowScrolling && delta > 0) {
 			//Add 1 to the value
@@ -297,7 +280,7 @@ public class PlayerPoseScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseScrolled(mouseX, mouseY, delta);
+		return super.mouseScrolled(mouseX, mouseY, delta, delta2);
 	}
 
 	@Override
@@ -306,12 +289,12 @@ public class PlayerPoseScreen extends Screen {
 			for (int i = 0; i < this.poseTextFields.length; i++) {
 				if (this.poseTextFields[i].isFocused()) {
 					this.textFieldUpdated();
-					this.poseTextFields[i].moveCursorToEnd();
+					this.poseTextFields[i].moveCursorToEnd(false);
 					this.poseTextFields[i].setFocused(false);
 
 					int j = (!Screen.hasShiftDown() ? (i == this.poseTextFields.length - 1 ? 0 : i + 1) : (i == 0 ? this.poseTextFields.length - 1 : i - 1));
 					this.poseTextFields[j].setFocused(true);
-					this.poseTextFields[j].moveCursorTo(0);
+					this.poseTextFields[j].moveCursorTo(0, false);
 					this.poseTextFields[j].setHighlightPos(this.poseTextFields[j].getValue().length());
 				}
 			}
@@ -444,7 +427,7 @@ public class PlayerPoseScreen extends Screen {
 		this.playerStatueEntity.load(CompoundTag);
 		this.playerStatueEntity.clientLock = 5;
 
-		ModNetworking.CHANNEL.send(PacketDistributor.SERVER.noArg(), new PlayerStatueSyncMessage(playerStatueEntity.getUUID(), compound));
+		PacketDistributor.sendToServer(new PlayerStatueSyncData(playerStatueEntity.getUUID(), compound));
 	}
 
 	@Override

@@ -3,20 +3,18 @@ package com.shynieke.playerstatues.config;
 import com.shynieke.playerstatues.PlayerStatuesMod;
 import com.shynieke.playerstatues.client.renderer.PlayerBER;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
-import net.minecraftforge.common.ForgeConfigSpec.IntValue;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
 public class PlayerStatuesConfig {
 
 	public static class Client {
-		public final BooleanValue allowScrolling;
-		public final IntValue defaultSkin;
+		public final ModConfigSpec.BooleanValue allowScrolling;
+		public final ModConfigSpec.IntValue defaultSkin;
 
-		Client(ForgeConfigSpec.Builder builder) {
+		Client(ModConfigSpec.Builder builder) {
 			builder.comment("Client settings")
 					.push("Client");
 
@@ -25,21 +23,22 @@ public class PlayerStatuesConfig {
 					.define("allowScrolling", true);
 
 			defaultSkin = builder
-					.comment("The id of the default skin to use when a player has no skin set or the skin is not found.\n" +
-							"0 = alex_slim, 1 = ari_slim, 2 = efe_slim, 3 = kai_slim, 4 = makena_slim, 5 = noor_slim,\n" +
-							"6 = steve_slim, 7 = sunny_slim, 8 = zuri_slim, 9 = alex_wide, 10 = ari_wide, 11 = efe_wide,\n" +
-							"12 = kai_wide, 13 = makena_wide, 14 = noor_wide, 15 = steve_wide, 16 = sunny_wide, 17 = zuri_wide")
+					.comment("""
+							The id of the default skin to use when a player has no skin set or the skin is not found.
+							0 = alex_slim, 1 = ari_slim, 2 = efe_slim, 3 = kai_slim, 4 = makena_slim, 5 = noor_slim,
+							6 = steve_slim, 7 = sunny_slim, 8 = zuri_slim, 9 = alex_wide, 10 = ari_wide, 11 = efe_wide,
+							12 = kai_wide, 13 = makena_wide, 14 = noor_wide, 15 = steve_wide, 16 = sunny_wide, 17 = zuri_wide""")
 					.defineInRange("defaultSkin", 6, 0, 17);
 
 			builder.pop();
 		}
 	}
 
-	public static final ForgeConfigSpec clientSpec;
+	public static final ModConfigSpec clientSpec;
 	public static final Client CLIENT;
 
 	static {
-		final Pair<Client, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(Client::new);
+		final Pair<Client, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(Client::new);
 		clientSpec = specPair.getRight();
 		CLIENT = specPair.getLeft();
 	}

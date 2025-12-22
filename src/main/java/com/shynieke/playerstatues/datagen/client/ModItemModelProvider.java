@@ -7,9 +7,9 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.client.model.generators.ItemModelProvider;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModItemModelProvider extends ItemModelProvider {
 	public ModItemModelProvider(PackOutput packOutput, ExistingFileHelper helper) {
@@ -18,13 +18,13 @@ public class ModItemModelProvider extends ItemModelProvider {
 
 	@Override
 	protected void registerModels() {
-		for (RegistryObject<Item> registryObject : ModRegistry.ITEMS.getEntries()) {
-			if (registryObject.get() instanceof BlockItem) {
-				withBlockParent(registryObject.getId());
-			} else if (registryObject.get() instanceof PlayerDollItem) {
-				playerDoll(registryObject.getId());
+		for (DeferredHolder<Item, ? extends Item> holder : ModRegistry.ITEMS.getEntries()) {
+			if (holder.get() instanceof BlockItem) {
+				withBlockParent(holder.getId());
+			} else if (holder.get() instanceof PlayerDollItem) {
+				playerDoll(holder.getId());
 			} else {
-				generatedItem(registryObject.getId());
+				generatedItem(holder.getId());
 			}
 		}
 	}
@@ -38,7 +38,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 	}
 
 	private void generatedItem(ResourceLocation location) {
-		singleTexture(location.getPath(), new ResourceLocation("item/generated"),
-				"layer0", new ResourceLocation(PlayerStatuesMod.MOD_ID, "item/" + location.getPath()));
+		singleTexture(location.getPath(), ResourceLocation.withDefaultNamespace("item/generated"),
+				"layer0", modLoc("item/" + location.getPath()));
 	}
 }

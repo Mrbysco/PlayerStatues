@@ -12,17 +12,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Services;
 import net.minecraft.server.players.GameProfileCache;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 public class ClientHandler {
-	public static final ModelLayerLocation PLAYER_STATUE = new ModelLayerLocation(new ResourceLocation(PlayerStatuesMod.MOD_ID, "player_statue"), "main");
-	public static final ModelLayerLocation PLAYER_STATUE_SLIM = new ModelLayerLocation(new ResourceLocation(PlayerStatuesMod.MOD_ID, "player_statue"), "slim");
+	public static final ModelLayerLocation PLAYER_STATUE = new ModelLayerLocation(PlayerStatuesMod.modLoc("player_statue"), "main");
+	public static final ModelLayerLocation PLAYER_STATUE_SLIM = new ModelLayerLocation(PlayerStatuesMod.modLoc("player_statue"), "slim");
 
 	public static void doClientStuff(final FMLClientSetupEvent event) {
 		setPlayerCache(Minecraft.getInstance());

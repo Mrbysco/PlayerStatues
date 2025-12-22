@@ -1,25 +1,23 @@
 package com.shynieke.playerstatues.entity;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import com.shynieke.playerstatues.network.ModNetworking;
-import com.shynieke.playerstatues.network.message.PlayerStatueScreenMessage;
+import com.shynieke.playerstatues.PlayerStatuesMod;
+import com.shynieke.playerstatues.network.message.PlayerStatueScreenData;
 import com.shynieke.playerstatues.registry.ModEntities;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import com.shynieke.playerstatues.registry.ModSerializers;
 import com.shynieke.playerstatues.util.PlayerStatueData;
 import com.shynieke.playerstatues.util.SkinUtil;
-import net.minecraft.client.Minecraft;
+import net.minecraft.Util;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.Rotations;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,26 +32,22 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -69,7 +63,7 @@ public class PlayerStatue extends LivingEntity {
 	private static final Rotations DEFAULT_RIGHTLEG_ROTATION = new Rotations(1.0F, 0.0F, 1.0F);
 
 	private static final String DEFAULT_MODEL = PlayerStatueData.MODEL_TYPE.AUTO.name();
-	private static final EntityDataAccessor<Optional<GameProfile>> GAMEPROFILE = SynchedEntityData.defineId(PlayerStatue.class, ModSerializers.OPTIONAL_GAME_PROFILE.get());
+	private static final EntityDataAccessor<Optional<ResolvableProfile>> RESOLVABLE_PROFILE = SynchedEntityData.defineId(PlayerStatue.class, ModSerializers.OPTIONAL_RESOLVABLE_PROFILE.get());
 	public static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.BYTE);
 	public static final EntityDataAccessor<Float> Y_OFFSET = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.FLOAT);
 	public static final EntityDataAccessor<Rotations> HEAD_ROTATION = SynchedEntityData.defineId(PlayerStatue.class, EntityDataSerializers.ROTATIONS);
@@ -116,14 +110,8 @@ public class PlayerStatue extends LivingEntity {
 		super.setYRot(yRot);
 	}
 
-	@Override
-	public float getStepHeight() {
-		return 0.0F;
-	}
-
-	@Override
-	public Packet<ClientGamePacketListener> getAddEntityPacket() {
-		return NetworkHooks.getEntitySpawningPacket(this);
+	public static AttributeSupplier.Builder createAttributes() {
+		return createLivingAttributes().add(Attributes.STEP_HEIGHT, 0.0);
 	}
 
 	@Override
@@ -153,44 +141,27 @@ public class PlayerStatue extends LivingEntity {
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.entityData.define(GAMEPROFILE, Optional.empty());
-		this.entityData.define(STATUS, (byte) 0);
-		this.entityData.define(Y_OFFSET, 0F);
-		this.entityData.define(HEAD_ROTATION, DEFAULT_HEAD_ROTATION);
-		this.entityData.define(BODY_ROTATION, DEFAULT_BODY_ROTATION);
-		this.entityData.define(LEFT_ARM_ROTATION, DEFAULT_LEFTARM_ROTATION);
-		this.entityData.define(RIGHT_ARM_ROTATION, DEFAULT_RIGHTARM_ROTATION);
-		this.entityData.define(LEFT_LEG_ROTATION, DEFAULT_LEFTLEG_ROTATION);
-		this.entityData.define(RIGHT_LEG_ROTATION, DEFAULT_RIGHTLEG_ROTATION);
-		this.entityData.define(LOCKED_BY_UUID, Optional.empty());
-		this.entityData.define(MODEL_TYPE, DEFAULT_MODEL);
-		this.entityData.define(USED_UPGRADE_ITEM, ItemStack.EMPTY);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(RESOLVABLE_PROFILE, Optional.empty());
+		builder.define(STATUS, (byte) 0);
+		builder.define(Y_OFFSET, 0F);
+		builder.define(HEAD_ROTATION, DEFAULT_HEAD_ROTATION);
+		builder.define(BODY_ROTATION, DEFAULT_BODY_ROTATION);
+		builder.define(LEFT_ARM_ROTATION, DEFAULT_LEFTARM_ROTATION);
+		builder.define(RIGHT_ARM_ROTATION, DEFAULT_RIGHTARM_ROTATION);
+		builder.define(LEFT_LEG_ROTATION, DEFAULT_LEFTLEG_ROTATION);
+		builder.define(RIGHT_LEG_ROTATION, DEFAULT_RIGHTLEG_ROTATION);
+		builder.define(LOCKED_BY_UUID, Optional.empty());
+		builder.define(MODEL_TYPE, DEFAULT_MODEL);
 	}
 
-	public Optional<GameProfile> getGameProfile() {
-		return entityData.get(GAMEPROFILE);
+	public Optional<ResolvableProfile> getGameProfile() {
+		return entityData.get(RESOLVABLE_PROFILE);
 	}
 
-	public void setGameProfile(GameProfile playerProfile) {
-		SkinUtil.updateGameProfile(playerProfile, (profile) -> {
-			entityData.set(GAMEPROFILE, Optional.of(profile));
-			this.setSlim(profile != null && profile.getId() != null && SkinUtil.isSlimSkin(profile.getId()));
-		});
-
-		synchronized (this) {
-			getGameProfile().ifPresent(profile -> {
-				if (this.level() != null && this.level().isClientSide && profile != null && profile.isComplete()) {
-					Minecraft.getInstance().getSkinManager().registerSkins(profile, (textureType, textureLocation, profileTexture) -> {
-						if (textureType.equals(MinecraftProfileTexture.Type.SKIN)) {
-							String metadata = profileTexture.getMetadata("model");
-							this.setSlim(metadata != null && metadata.equals("slim"));
-						}
-					}, true);
-				}
-			});
-		}
+	public void setGameProfile(ResolvableProfile profile) {
+		entityData.set(RESOLVABLE_PROFILE, Optional.of(profile));
 	}
 
 	@Nullable
@@ -271,10 +242,14 @@ public class PlayerStatue extends LivingEntity {
 
 	@Override
 	public ItemStack getItemBySlot(EquipmentSlot slotIn) {
-		return switch (slotIn.getType()) {
-			case HAND -> this.handItems.get(slotIn.getIndex());
-			case ARMOR -> this.armorItems.get(slotIn.getIndex());
-		};
+		switch (slotIn.getType()) {
+			case HAND:
+				return this.handItems.get(slotIn.getIndex());
+			case HUMANOID_ARMOR:
+				return this.armorItems.get(slotIn.getIndex());
+			default:
+				return ItemStack.EMPTY;
+		}
 	}
 
 	@Override
@@ -282,7 +257,7 @@ public class PlayerStatue extends LivingEntity {
 		this.verifyEquippedItem(stack);
 		switch (slotIn.getType()) {
 			case HAND -> this.onEquipItem(slotIn, this.handItems.set(slotIn.getIndex(), stack), stack);
-			case ARMOR -> this.onEquipItem(slotIn, this.armorItems.set(slotIn.getIndex(), stack), stack);
+			case HUMANOID_ARMOR -> this.onEquipItem(slotIn, this.armorItems.set(slotIn.getIndex(), stack), stack);
 		}
 	}
 
@@ -295,9 +270,12 @@ public class PlayerStatue extends LivingEntity {
 	@Override
 	public void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
-		compound.putBoolean("gameProfileExists", entityData.get(GAMEPROFILE).isPresent());
+		compound.putBoolean("profileExists", entityData.get(RESOLVABLE_PROFILE).isPresent());
 		if (getGameProfile().isPresent()) {
-			compound.put("gameProfile", NbtUtils.writeGameProfile(new CompoundTag(), entityData.get(GAMEPROFILE).get()));
+			ResolvableProfile.CODEC.encodeStart(NbtOps.INSTANCE, entityData.get(RESOLVABLE_PROFILE).get())
+					.resultOrPartial(PlayerStatuesMod.LOGGER::error)
+					.ifPresent(profile -> compound.put("profile", profile));
+
 		}
 
 		compound.putFloat("yOffset", getYOffsetData());
@@ -308,7 +286,7 @@ public class PlayerStatue extends LivingEntity {
 		for (ItemStack itemstack : this.armorItems) {
 			CompoundTag compoundnbt = new CompoundTag();
 			if (!itemstack.isEmpty()) {
-				itemstack.save(compoundnbt);
+				itemstack.save(level().registryAccess(), compoundnbt);
 			}
 
 			listnbt.add(compoundnbt);
@@ -320,7 +298,7 @@ public class PlayerStatue extends LivingEntity {
 		for (ItemStack itemstack1 : this.handItems) {
 			CompoundTag compoundnbt1 = new CompoundTag();
 			if (!itemstack1.isEmpty()) {
-				itemstack1.save(compoundnbt1);
+				itemstack1.save(level().registryAccess(), compoundnbt1);
 			}
 
 			listnbt1.add(compoundnbt1);
@@ -339,7 +317,7 @@ public class PlayerStatue extends LivingEntity {
 
 		ItemStack itemstack = this.getUsedUpgradeStack();
 		if (!itemstack.isEmpty()) {
-			compound.put("UpgradeItem", itemstack.save(new CompoundTag()));
+			compound.put("UpgradeItem", itemstack.save(level().registryAccess(), new CompoundTag()));
 		}
 	}
 
@@ -351,8 +329,14 @@ public class PlayerStatue extends LivingEntity {
 	@Override
 	public void load(CompoundTag compound) {
 		super.load(compound);
-		entityData.set(GAMEPROFILE, !compound.getBoolean("gameProfileExists") ? Optional.empty() :
-				Optional.ofNullable(NbtUtils.readGameProfile(compound.getCompound("gameProfile"))));
+		boolean profileExists = compound.getBoolean("profileExists");
+		if (profileExists) {
+			entityData.set(RESOLVABLE_PROFILE, ResolvableProfile.CODEC
+					.parse(NbtOps.INSTANCE, compound.get("profile"))
+					.resultOrPartial(p_332637_ -> PlayerStatuesMod.LOGGER.error("Failed to load profile from player statue: {}", p_332637_)));
+		} else {
+			entityData.set(RESOLVABLE_PROFILE, Optional.empty());
+		}
 	}
 
 	@Override
@@ -365,7 +349,7 @@ public class PlayerStatue extends LivingEntity {
 			ListTag listnbt = compound.getList("ArmorItems", 10);
 
 			for (int i = 0; i < this.armorItems.size(); ++i) {
-				this.armorItems.set(i, ItemStack.of(listnbt.getCompound(i)));
+				this.armorItems.set(i, ItemStack.parseOptional(level().registryAccess(), listnbt.getCompound(i)));
 			}
 		}
 
@@ -387,7 +371,7 @@ public class PlayerStatue extends LivingEntity {
 			ListTag listnbt1 = compound.getList("HandItems", 10);
 
 			for (int j = 0; j < this.handItems.size(); ++j) {
-				this.handItems.set(j, ItemStack.of(listnbt1.getCompound(j)));
+				this.handItems.set(j, ItemStack.parseOptional(level().registryAccess(), listnbt1.getCompound(j)));
 			}
 		}
 
@@ -398,7 +382,7 @@ public class PlayerStatue extends LivingEntity {
 		this.readPose(compoundnbt);
 
 		if (compound.contains("UpgradeItem")) {
-			ItemStack itemstack = ItemStack.of(compound.getCompound("UpgradeItem"));
+			ItemStack itemstack = ItemStack.parseOptional(level().registryAccess(), compound.getCompound("UpgradeItem"));
 			this.setUsedUpgradeStack(itemstack);
 		}
 	}
@@ -466,7 +450,11 @@ public class PlayerStatue extends LivingEntity {
 			if (!isLocked()) {
 				super.setCustomName(name);
 
-				this.setGameProfile(new GameProfile((UUID) null, name.getString().toLowerCase(Locale.ROOT)));
+				String username = name.getString().toLowerCase(Locale.ROOT);
+				SkinUtil.fetchGameProfile(username)
+						.thenAccept(
+								profile -> this.setGameProfile(new ResolvableProfile(profile.orElse(new GameProfile(Util.NIL_UUID, username))))
+						);
 			}
 		}
 	}
@@ -480,7 +468,7 @@ public class PlayerStatue extends LivingEntity {
 		if (player.isShiftKeyDown()) {
 			if (!this.level().isClientSide && player != null) {
 				if (canOpenUI(player)) {
-					ModNetworking.CHANNEL.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) player), new PlayerStatueScreenMessage(getId()));
+					PacketDistributor.sendToPlayer(((ServerPlayer) player), new PlayerStatueScreenData(getId()));
 				}
 			}
 		} else {
@@ -491,7 +479,7 @@ public class PlayerStatue extends LivingEntity {
 					return InteractionResult.CONSUME;
 				} else {
 					if (!isLocked()) {
-						EquipmentSlot equipmentSlot = Mob.getEquipmentSlotForItem(itemstack);
+						EquipmentSlot equipmentSlot = getEquipmentSlotForItem(itemstack);
 						if (itemstack.isEmpty()) {
 							EquipmentSlot equipmentslot1 = this.getClickedSlot(vec);
 							EquipmentSlot equipmentslot2 = this.isDisabled(equipmentslot1) ? equipmentSlot : equipmentslot1;
@@ -520,8 +508,8 @@ public class PlayerStatue extends LivingEntity {
 		EquipmentSlot equipmentslottype = EquipmentSlot.MAINHAND;
 		boolean flag = this.isSmall();
 		double d0 = flag ? clicked.y * 2.0D : clicked.y;
-		EquipmentSlot equipmentslottype1 = EquipmentSlot.FEET;
-		if (d0 >= 0.1D && d0 < 0.1D + (flag ? 0.8D : 0.45D) && this.hasItemInSlot(equipmentslottype1)) {
+		EquipmentSlot equipmentSlot = EquipmentSlot.FEET;
+		if (d0 >= 0.1D && d0 < 0.1D + (flag ? 0.8D : 0.45D) && this.hasItemInSlot(equipmentSlot)) {
 			equipmentslottype = EquipmentSlot.FEET;
 		} else if (d0 >= 0.9D + (flag ? 0.3D : 0.0D) && d0 < 0.9D + (flag ? 1.0D : 0.7D) && this.hasItemInSlot(EquipmentSlot.CHEST)) {
 			equipmentslottype = EquipmentSlot.CHEST;
@@ -585,27 +573,28 @@ public class PlayerStatue extends LivingEntity {
 	/**
 	 * Called when the entity is attacked.
 	 */
-	@Override
 	public boolean hurt(DamageSource source, float amount) {
-		if (!this.level().isClientSide && !this.isRemoved()) {
+		if (this.isRemoved()) {
+			return false;
+		} else if (this.level() instanceof ServerLevel serverlevel) {
 			if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				this.remove(RemovalReason.DISCARDED);
 				return false;
 			} else if (!this.isInvulnerableTo(source)) {
 				if (source.is(DamageTypeTags.IS_EXPLOSION)) {
-					this.brokenByAnything(source);
+					this.brokenByAnything(serverlevel, source);
 					this.remove(RemovalReason.KILLED);
 					return false;
 				} else if (source.is(DamageTypeTags.IGNITES_ARMOR_STANDS)) {
 					if (this.isOnFire()) {
-						this.damagePlayerStatue(source, 0.15F);
+						this.causeDamage(serverlevel, source, 0.15F);
 					} else {
-						this.setSecondsOnFire(5);
+						this.setRemainingFireTicks(5 * 20);
 					}
 
 					return false;
 				} else if (source.is(DamageTypeTags.BURNS_ARMOR_STANDS) && this.getHealth() > 0.5F) {
-					this.damagePlayerStatue(source, 4.0F);
+					this.causeDamage(serverlevel, source, 4.0F);
 					return false;
 				} else {
 					boolean flag = source.getDirectEntity() instanceof AbstractArrow;
@@ -626,7 +615,7 @@ public class PlayerStatue extends LivingEntity {
 							this.level().broadcastEntityEvent(this, (byte) 32);
 							this.punchCooldown = i;
 						} else {
-							this.breakPlayerStatue(source);
+							this.breakPlayerStatue(serverlevel, source);
 							this.playParticles();
 							this.remove(RemovalReason.KILLED);
 						}
@@ -642,7 +631,7 @@ public class PlayerStatue extends LivingEntity {
 		}
 	}
 
-	@OnlyIn(Dist.CLIENT)
+
 	@Override
 	public void handleEntityEvent(byte id) {
 		if (id == 32) {
@@ -659,7 +648,7 @@ public class PlayerStatue extends LivingEntity {
 	/**
 	 * Checks if the entity is in range to render.
 	 */
-	@OnlyIn(Dist.CLIENT)
+
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
 		double d0 = this.getBoundingBox().getSize() * 4.0D;
@@ -683,29 +672,24 @@ public class PlayerStatue extends LivingEntity {
 
 	}
 
-	private void damagePlayerStatue(DamageSource source, float amount) {
+	private void causeDamage(ServerLevel serverLevel, DamageSource source, float amount) {
 		float f = this.getHealth();
 		f = f - amount;
 		if (f <= 0.5F) {
-			this.brokenByAnything(source);
+			this.brokenByAnything(serverLevel, source);
 			this.remove(RemovalReason.KILLED);
 		} else {
 			this.setHealth(f);
 		}
-
 	}
 
-	private void breakPlayerStatue(DamageSource source) {
+	private void breakPlayerStatue(ServerLevel serverLevel, DamageSource source) {
 		ItemStack stack = new ItemStack(ModRegistry.PLAYER_STATUE.get());
 		if (getGameProfile().isPresent()) {
-			GameProfile profile = getGameProfile().get();
-			if (profile != null) {
-				CompoundTag stackTag = stack.getTag() != null ? stack.getTag() : new CompoundTag();
-				CompoundTag nbttagcompound = new CompoundTag();
-				NbtUtils.writeGameProfile(nbttagcompound, profile);
-				stackTag.put("PlayerProfile", nbttagcompound);
-				stack.setTag(stackTag);
-				stack.setHoverName(Component.literal(profile.getName()));
+			ResolvableProfile resolvableProfile = getGameProfile().get();
+			if (resolvableProfile != null) {
+				stack.set(DataComponents.PROFILE, resolvableProfile);
+				stack.set(DataComponents.CUSTOM_NAME, Component.literal(resolvableProfile.gameProfile().getName()));
 			}
 		}
 
@@ -713,30 +697,12 @@ public class PlayerStatue extends LivingEntity {
 		if (!this.getUsedUpgradeStack().isEmpty()) {
 			Block.popResource(this.level(), this.blockPosition(), this.getUsedUpgradeStack());
 		}
-		this.brokenByAnything(source);
+		this.brokenByAnything(serverLevel, source);
 	}
 
-	@Override
-	public ItemStack getPickedResult(HitResult target) {
-		ItemStack stack = new ItemStack(ModRegistry.PLAYER_STATUE.get());
-		if (getGameProfile().isPresent()) {
-			GameProfile profile = getGameProfile().get();
-			if (profile != null) {
-				CompoundTag stackTag = stack.getTag() != null ? stack.getTag() : new CompoundTag();
-				CompoundTag nbttagcompound = new CompoundTag();
-				NbtUtils.writeGameProfile(nbttagcompound, profile);
-				stackTag.put("PlayerProfile", nbttagcompound);
-				stack.setTag(stackTag);
-				stack.setHoverName(Component.literal(profile.getName()));
-			}
-		}
-
-		return stack;
-	}
-
-	private void brokenByAnything(DamageSource source) {
+	private void brokenByAnything(ServerLevel serverLevel, DamageSource source) {
 		this.playBrokenSound();
-		this.dropAllDeathLoot(source);
+		this.dropAllDeathLoot(serverLevel, source);
 
 		for (int i = 0; i < this.handItems.size(); ++i) {
 			ItemStack itemstack = this.handItems.get(i);
@@ -765,19 +731,6 @@ public class PlayerStatue extends LivingEntity {
 		this.yBodyRotO = this.yRotO;
 		this.yBodyRot = this.getYRot();
 		return 0.0F;
-	}
-
-	@Override
-	protected float getStandingEyeHeight(Pose poseIn, EntityDimensions sizeIn) {
-		return sizeIn.height * (this.isBaby() ? 0.5F : 0.9F);
-	}
-
-	/**
-	 * Returns the Y Offset of this entity.
-	 */
-	@Override
-	public double getMyRidingOffset() {
-		return (double) 0.1F + getYOffsetData(); //TODO: what does this do?
 	}
 
 	@Override
@@ -924,22 +877,19 @@ public class PlayerStatue extends LivingEntity {
 		return this.bodyRotation;
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public Rotations getLeftArmRotation() {
 		return this.leftArmRotation;
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public Rotations getRightArmRotation() {
 		return this.rightArmRotation;
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public Rotations getLeftLegRotation() {
 		return this.leftLegRotation;
 	}
 
-	@OnlyIn(Dist.CLIENT)
+
 	public Rotations getRightLegRotation() {
 		return this.rightLegRotation;
 	}
@@ -994,20 +944,6 @@ public class PlayerStatue extends LivingEntity {
 		if (STATUS.equals(key)) {
 			this.refreshDimensions();
 			this.blocksBuilding = !this.isRemoved();
-		}
-		if (GAMEPROFILE.equals(key)) {
-			synchronized (this) {
-				getGameProfile().ifPresent(profile -> {
-					if (this.level() != null && this.level().isClientSide && profile != null && profile.isComplete()) {
-						Minecraft.getInstance().getSkinManager().registerSkins(profile, (textureType, textureLocation, profileTexture) -> {
-							if (textureType.equals(MinecraftProfileTexture.Type.SKIN)) {
-								String metadata = profileTexture.getMetadata("model");
-								this.setSlim(metadata != null && metadata.equals("slim"));
-							}
-						}, true);
-					}
-				});
-			}
 		}
 
 		super.onSyncedDataUpdated(key);

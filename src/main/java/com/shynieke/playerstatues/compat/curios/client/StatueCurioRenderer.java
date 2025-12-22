@@ -15,17 +15,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
 
 public class StatueCurioRenderer implements ICurioRenderer {
 	public static void setupRenderer(FMLClientSetupEvent event) {
-		for (RegistryObject<Item> itemObject : ModRegistry.ITEMS.getEntries()) {
-			if (itemObject.isPresent() && itemObject.get() instanceof PlayerItem) {
-				CuriosRendererRegistry.register(itemObject.get(), StatueCurioRenderer::new);
+		for (DeferredHolder<Item, ? extends Item> holder : ModRegistry.ITEMS.getEntries()) {
+			if (holder.isBound() && holder.get() instanceof PlayerItem) {
+				CuriosRendererRegistry.register(holder.get(), StatueCurioRenderer::new);
 			}
 		}
 	}
@@ -35,9 +35,11 @@ public class StatueCurioRenderer implements ICurioRenderer {
 	                                                                      RenderLayerParent<T, M> renderLayerParent, MultiBufferSource bufferSource,
 	                                                                      int light, float limbSwing, float limbSwingAmount, float partialTicks,
 	                                                                      float ageInTicks, float netHeadYaw, float headPitch) {
-		poseStack.pushPose();
 
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+
+		poseStack.pushPose();
 		PlayerRenderer playerrenderer = (PlayerRenderer) mc.getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(mc.player);
 		String slotId = slotContext.identifier();
 		switch (slotId) {

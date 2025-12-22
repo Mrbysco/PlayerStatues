@@ -4,8 +4,8 @@
   ],
   "slots": [
     "head",
-    "feet",
+    "body",
     "belt",
-    "body"
+    "feet"
   ]
 }

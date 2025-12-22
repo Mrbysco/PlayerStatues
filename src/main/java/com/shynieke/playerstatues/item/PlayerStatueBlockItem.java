@@ -1,25 +1,19 @@
 package com.shynieke.playerstatues.item;
 
-import com.mojang.authlib.GameProfile;
 import com.shynieke.playerstatues.client.renderer.PlayerBEWLR;
 import com.shynieke.playerstatues.util.SkinUtil;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.fml.ModList;
-import org.jetbrains.annotations.NotNull;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.UUID;
 import java.util.function.Consumer;
 
 public class PlayerStatueBlockItem extends BlockItem implements PlayerItem {
@@ -35,24 +29,15 @@ public class PlayerStatueBlockItem extends BlockItem implements PlayerItem {
 	}
 
 	@Override
-	public void verifyTagAfterLoad(@NotNull CompoundTag tag) {
-		super.verifyTagAfterLoad(tag);
-		if (tag.contains("PlayerProfile", 8) && !Util.isBlank(tag.getString("PlayerProfile"))) {
-			GameProfile gameprofile = new GameProfile((UUID) null, tag.getString("PlayerProfile"));
-			SkinUtil.updateGameProfile(gameprofile, (profile) ->
-					tag.put("PlayerProfile", NbtUtils.writeGameProfile(new CompoundTag(), profile)));
+	public void verifyComponentsAfterLoad(ItemStack stack) {
+		ResolvableProfile resolvableprofile = stack.get(DataComponents.PROFILE);
+		if (resolvableprofile != null && !resolvableprofile.isResolved()) {
+			SkinUtil.resolve(resolvableprofile)
+					.thenAcceptAsync(profile -> stack.set(DataComponents.PROFILE, profile), SkinUtil.CHECKED_MAIN_THREAD_EXECUTOR);
 		}
 	}
 
-	@Nullable
-	@Override
-	public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-		if (ModList.get().isLoaded("curios")) {
-			return com.shynieke.playerstatues.compat.curios.CuriosCompat.getCapability(stack);
-		}
-		return super.initCapabilities(stack, nbt);
-	}
-
+	@SuppressWarnings("removal")
 	@Override
 	public void initializeClient(Consumer<IClientItemExtensions> consumer) {
 		consumer.accept(new IClientItemExtensions() {
