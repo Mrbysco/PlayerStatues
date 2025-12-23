@@ -1,1 +1,1 @@
-* Add a Player Doll item which just renders like a player and can not be placed.
+* Initial update to 1.21.1
