@@ -65,10 +65,14 @@ public class PlayerStatueRenderer extends LivingEntityRenderer<PlayerStatue, Pla
 
 	@Override
 	public void render(PlayerStatue playerStatue, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLightIn) {
-		ResolvableProfile resolvableProfile = playerStatue.getGameProfile().orElse(null);
-		if (resolvableProfile != null) {
-			if (resolvableProfile != null && isSlim != this.skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
-				isSlim = !isSlim;
+		if (!playerStatue.getModel().equals("auto")) {
+			isSlim = playerStatue.getModel().equals("slim");
+		} else {
+			ResolvableProfile resolvableProfile = playerStatue.getGameProfile().orElse(null);
+			if (resolvableProfile != null) {
+				if (resolvableProfile != null && isSlim != this.skinmanager.getInsecureSkin(resolvableProfile.gameProfile()).model().id().equals("slim"))
+					isSlim = !isSlim;
+			}
 		}
 		this.model = this.isSlim ? this.slimPlayerModel : playerModel;
 		poseStack.translate(0, playerStatue.getYOffsetData(), 0);

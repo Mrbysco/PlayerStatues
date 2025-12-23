@@ -83,7 +83,6 @@ public class PlayerStatue extends LivingEntity {
 	 */
 	public long punchCooldown;
 	private int disabledSlots;
-	private boolean isSlim = false;
 	private Rotations headRotation = DEFAULT_HEAD_ROTATION;
 	private Rotations bodyRotation = DEFAULT_BODY_ROTATION;
 	private Rotations leftArmRotation = DEFAULT_LEFTARM_ROTATION;
@@ -205,21 +204,6 @@ public class PlayerStatue extends LivingEntity {
 
 	public void setUnlocked() {
 		this.entityData.set(LOCKED_BY_UUID, Optional.empty());
-	}
-
-	public void setSlim(boolean slim) {
-		this.isSlim = slim;
-	}
-
-	public boolean isSlim() {
-		switch (getModel()) {
-			case "SLIM":
-				return true;
-			case "DEFAULT":
-				return false;
-			default:
-				return this.isSlim;
-		}
 	}
 
 	public void setYOffset(float yOffset) {
