@@ -3,17 +3,14 @@ package com.shynieke.playerstatues.datagen.server;
 import com.shynieke.playerstatues.registry.ModEntities;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.WritableRegistry;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.EntityLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.jetbrains.annotations.NotNull;
@@ -29,11 +26,6 @@ public class ModLootProvider extends LootTableProvider {
 				new SubProviderEntry(ModBLockLoot::new, LootContextParamSets.BLOCK),
 				new SubProviderEntry(ModEntityLoot::new, LootContextParamSets.ENTITY)
 		), registries);
-	}
-
-	@Override
-	protected void validate(WritableRegistry<LootTable> writableregistry, ValidationContext validationcontext, ProblemReporter.Collector problemreporter$collector) {
-		super.validate(writableregistry, validationcontext, problemreporter$collector);
 	}
 
 	private static class ModBLockLoot extends BlockLootSubProvider {
@@ -62,11 +54,6 @@ public class ModLootProvider extends LootTableProvider {
 		@Override
 		public void generate() {
 			this.add(ModEntities.PLAYER_STATUE_ENTITY.get(), LootTable.lootTable());
-		}
-
-		@Override
-		protected boolean canHaveLootTable(@NotNull EntityType<?> entitytype) {
-			return true;
 		}
 
 		@NotNull

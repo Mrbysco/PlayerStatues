@@ -2,24 +2,17 @@ package com.shynieke.playerstatues.network.message;
 
 import com.shynieke.playerstatues.PlayerStatuesMod;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 public record PlayerStatueScreenData(int entityID) implements CustomPacketPayload {
 
-	public static final StreamCodec<FriendlyByteBuf, PlayerStatueScreenData> CODEC = CustomPacketPayload.codec(
-			PlayerStatueScreenData::write,
+	public static final StreamCodec<FriendlyByteBuf, PlayerStatueScreenData> CODEC = StreamCodec.composite(
+			ByteBufCodecs.INT,
+			o -> o.entityID,
 			PlayerStatueScreenData::new);
 	public static final Type<PlayerStatueScreenData> ID = new Type<>(PlayerStatuesMod.modLoc("statue_screen"));
-
-
-	public PlayerStatueScreenData(FriendlyByteBuf buf) {
-		this(buf.readInt());
-	}
-
-	public void write(FriendlyByteBuf buf) {
-		buf.writeInt(entityID);
-	}
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

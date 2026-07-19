@@ -14,9 +14,13 @@ public class ModLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
+		add("itemGroup.playerstatues", "Player Statues");
 		addItem(ModRegistry.PLAYER_DOLL, "Player Doll");
+		add("item.player_statues.player_doll.named", "%s Doll");
+
 		addItem(ModRegistry.PLAYER_STATUE_SPAWN_EGG, "Player Statue Spawn Egg");
 		addBlock(ModRegistry.PLAYER_STATUE, "Player Statue");
+		add("block.player_statues.player_statue.named", "%s Statue");
 		addEntityType(ModEntities.PLAYER_STATUE_ENTITY, "Player Statue");
 
 		add("player_statues.pose.gui.title", "Player Statue");

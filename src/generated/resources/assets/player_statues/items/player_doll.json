@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "player_statues:item/player_statue",
+    "model": {
+      "type": "player_statues:player"
+    }
+  }
+}

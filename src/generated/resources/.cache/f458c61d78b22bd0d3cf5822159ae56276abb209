@@ -1,0 +1,8 @@
+// 26.1.2	2026-07-19T20:31:59.158316	Model Definitions - player_statues
+9f8d72252e0d9b7fff65604c155b7236781fe9dc assets/player_statues/blockstates/player_statue.json
+2742ad84a3626d80347d3420ec1c1097045991b2 assets/player_statues/items/player_doll.json
+2742ad84a3626d80347d3420ec1c1097045991b2 assets/player_statues/items/player_statue.json
+187216d20d8f179bec6f41e575257700034ae0cf assets/player_statues/items/player_statue_spawn_egg.json
+a5137f381146466da673bf43fda6967800cc6703 assets/player_statues/models/block/player_statue.json
+195ad7ed7eb42eab9a0642a2b9f15ffd8de40410 assets/player_statues/models/item/player_statue.json
+c00517539bf8933cbcb4544f6ef8cb31532b12fb assets/player_statues/models/item/player_statue_spawn_egg.json

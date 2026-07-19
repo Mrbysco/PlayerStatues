@@ -1,9 +1,10 @@
 package com.shynieke.playerstatues.client.screen.widget;
 
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class ToggleButton extends Button {
 
@@ -21,6 +22,12 @@ public class ToggleButton extends Button {
 	public void setValue(boolean value) {
 		this.value = value;
 		this.setMessage(value ? Component.translatable("gui.yes") : Component.translatable("gui.no"));
+	}
+
+	@Override
+	protected void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+		this.extractDefaultSprite(guiGraphics);
+		this.extractDefaultLabel(guiGraphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
 	}
 
 	public static class Builder {
@@ -56,8 +63,8 @@ public class ToggleButton extends Button {
 			return this;
 		}
 
-		public Builder bounds(int x, int y, int width, int height) {
-			return this.pos(x, y).size(width, height);
+		public Builder bounds(int p_254166_, int p_253872_, int p_254522_, int p_253985_) {
+			return this.pos(p_254166_, p_253872_).size(p_254522_, p_253985_);
 		}
 
 		public Builder tooltip(@Nullable Tooltip tooltip) {

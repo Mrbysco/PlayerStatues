@@ -1,68 +1,140 @@
 package com.shynieke.playerstatues.client.model;
 
-import com.google.common.collect.ImmutableList;
-import com.shynieke.playerstatues.entity.PlayerStatue;
-import net.minecraft.client.model.PlayerModel;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.shynieke.playerstatues.client.state.PlayerStatueRenderState;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.HumanoidArm;
 
-public class PlayerStatueModel extends PlayerModel<PlayerStatue> {
+public class PlayerStatueModel extends HumanoidModel<PlayerStatueRenderState> {
 
-	public PlayerStatueModel(ModelPart modelPart, boolean slim) {
-		super(modelPart, slim);
+	public final ModelPart leftSleeve;
+	public final ModelPart rightSleeve;
+	public final ModelPart leftPants;
+	public final ModelPart rightPants;
+	public final ModelPart jacket;
+	private final boolean slim;
+
+	public PlayerStatueModel(ModelPart root, boolean slim) {
+		super(root, RenderTypes::entityTranslucent);
+		this.slim = slim;
+		this.leftSleeve = this.leftArm.getChild("left_sleeve");
+		this.rightSleeve = this.rightArm.getChild("right_sleeve");
+		this.leftPants = this.leftLeg.getChild("left_pants");
+		this.rightPants = this.rightLeg.getChild("right_pants");
+		this.jacket = this.body.getChild("jacket");
 
 		this.hat.setRotation(0.0F, -1.75F, 0.0F);
 		this.rightSleeve.setRotation(-5.0F, 2.0F, 0.0F);
 	}
 
 	public static MeshDefinition createStatueMesh(CubeDeformation cubeDeformation, boolean slim) {
-		MeshDefinition meshdefinition = PlayerModel.createMesh(cubeDeformation, slim);
+		MeshDefinition meshdefinition = HumanoidModel.createMesh(cubeDeformation, 0.0F);
 		PartDefinition partdefinition = meshdefinition.getRoot();
-
-		partdefinition.addOrReplaceChild("hat", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, cubeDeformation.extend(2.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
-
+		float f = 0.25F;
 		if (slim) {
-			partdefinition.addOrReplaceChild("right_sleeve", CubeListBuilder.create().texOffs(40, 32).addBox(-2.0F, -2.0F, -2.0F, 3.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.offset(-5.0F, 2.5F, 0.0F));
+			PartDefinition left_arm = partdefinition.addOrReplaceChild(
+					"left_arm",
+					CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 3.0F, 12.0F, 4.0F, cubeDeformation),
+					PartPose.offset(5.0F, 2.0F, 0.0F)
+			);
+			PartDefinition right_arm = partdefinition.addOrReplaceChild(
+					"right_arm",
+					CubeListBuilder.create().texOffs(40, 16).addBox(-2.0F, -2.0F, -2.0F, 3.0F, 12.0F, 4.0F, cubeDeformation),
+					PartPose.offset(-5.0F, 2.0F, 0.0F)
+			);
+			left_arm.addOrReplaceChild(
+					"left_sleeve", CubeListBuilder.create().texOffs(48, 48).addBox(-1.0F, -2.0F, -2.0F, 3.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+			);
+			right_arm.addOrReplaceChild(
+					"right_sleeve", CubeListBuilder.create().texOffs(40, 32).addBox(-2.0F, -2.0F, -2.0F, 3.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+			);
 		} else {
-			partdefinition.addOrReplaceChild("right_sleeve", CubeListBuilder.create().texOffs(40, 32).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.offset(-5.0F, 2.0F, 0.0F));
+			PartDefinition left_arm = partdefinition.addOrReplaceChild(
+					"left_arm",
+					CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation),
+					PartPose.offset(5.0F, 2.0F, 0.0F)
+			);
+			PartDefinition right_arm = partdefinition.getChild("right_arm");
+			left_arm.addOrReplaceChild(
+					"left_sleeve", CubeListBuilder.create().texOffs(48, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+			);
+			right_arm.addOrReplaceChild(
+					"right_sleeve", CubeListBuilder.create().texOffs(40, 32).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+			);
 		}
+
+		PartDefinition left_leg = partdefinition.addOrReplaceChild(
+				"left_leg", CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation), PartPose.offset(1.9F, 12.0F, 0.0F)
+		);
+		PartDefinition right_leg = partdefinition.getChild("right_leg");
+		left_leg.addOrReplaceChild(
+				"left_pants", CubeListBuilder.create().texOffs(0, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+		);
+		right_leg.addOrReplaceChild(
+				"right_pants", CubeListBuilder.create().texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+		);
+		PartDefinition body = partdefinition.getChild("body");
+		body.addOrReplaceChild(
+				"jacket", CubeListBuilder.create().texOffs(16, 32).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, cubeDeformation.extend(0.25F)), PartPose.ZERO
+		);
 		return meshdefinition;
 	}
 
 	@Override
-	public void setupAnim(PlayerStatue entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-		this.head.xRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getX();
-		this.head.yRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getY();
-		this.head.zRot = ((float) Math.PI / 180F) * entityIn.getHeadRotation().getZ();
-		this.body.xRot = ((float) Math.PI / 180F) * entityIn.getBodyRotation().getX();
-		this.body.yRot = ((float) Math.PI / 180F) * entityIn.getBodyRotation().getY();
-		this.body.zRot = ((float) Math.PI / 180F) * entityIn.getBodyRotation().getZ();
-		this.leftArm.xRot = ((float) Math.PI / 180F) * entityIn.getLeftArmRotation().getX();
-		this.leftArm.yRot = ((float) Math.PI / 180F) * entityIn.getLeftArmRotation().getY();
-		this.leftArm.zRot = ((float) Math.PI / 180F) * entityIn.getLeftArmRotation().getZ();
-		this.rightArm.xRot = ((float) Math.PI / 180F) * entityIn.getRightArmRotation().getX();
-		this.rightArm.yRot = ((float) Math.PI / 180F) * entityIn.getRightArmRotation().getY();
-		this.rightArm.zRot = ((float) Math.PI / 180F) * entityIn.getRightArmRotation().getZ();
-		this.leftLeg.xRot = ((float) Math.PI / 180F) * entityIn.getLeftLegRotation().getX();
-		this.leftLeg.yRot = ((float) Math.PI / 180F) * entityIn.getLeftLegRotation().getY();
-		this.leftLeg.zRot = ((float) Math.PI / 180F) * entityIn.getLeftLegRotation().getZ();
-		this.rightLeg.xRot = ((float) Math.PI / 180F) * entityIn.getRightLegRotation().getX();
-		this.rightLeg.yRot = ((float) Math.PI / 180F) * entityIn.getRightLegRotation().getY();
-		this.rightLeg.zRot = ((float) Math.PI / 180F) * entityIn.getRightLegRotation().getZ();
-		this.hat.copyFrom(this.head);
-		this.jacket.copyFrom(this.body);
-		this.leftSleeve.copyFrom(this.leftArm);
-		this.rightSleeve.copyFrom(this.rightArm);
-		this.leftPants.copyFrom(this.leftLeg);
-		this.rightPants.copyFrom(this.rightLeg);
+	public void setupAnim(PlayerStatueRenderState renderState) {
+		this.body.visible = true;
+		this.rightArm.visible = true;
+		this.leftArm.visible = true;
+		this.rightLeg.visible = true;
+		this.leftLeg.visible = true;
+		super.setupAnim(renderState);
+		this.head.xRot = (float) (Math.PI / 180.0) * renderState.headPose.x();
+		this.head.yRot = (float) (Math.PI / 180.0) * renderState.headPose.y();
+		this.head.zRot = (float) (Math.PI / 180.0) * renderState.headPose.z();
+		this.body.xRot = (float) (Math.PI / 180.0) * renderState.bodyPose.x();
+		this.body.yRot = (float) (Math.PI / 180.0) * renderState.bodyPose.y();
+		this.body.zRot = (float) (Math.PI / 180.0) * renderState.bodyPose.z();
+		this.leftArm.xRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.x();
+		this.leftArm.yRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.y();
+		this.leftArm.zRot = (float) (Math.PI / 180.0) * renderState.leftArmPose.z();
+		this.rightArm.xRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.x();
+		this.rightArm.yRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.y();
+		this.rightArm.zRot = (float) (Math.PI / 180.0) * renderState.rightArmPose.z();
+		this.leftLeg.xRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.x();
+		this.leftLeg.yRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.y();
+		this.leftLeg.zRot = (float) (Math.PI / 180.0) * renderState.leftLegPose.z();
+		this.rightLeg.xRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.x();
+		this.rightLeg.yRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.y();
+		this.rightLeg.zRot = (float) (Math.PI / 180.0) * renderState.rightLegPose.z();
+	}
+
+	public void setAllVisible(boolean visible) {
+		this.leftSleeve.visible = visible;
+		this.rightSleeve.visible = visible;
+		this.leftPants.visible = visible;
+		this.rightPants.visible = visible;
+		this.jacket.visible = visible;
 	}
 
 	@Override
-	protected Iterable<ModelPart> headParts() {
-		return ImmutableList.of(this.head, this.hat);
+	public void translateToHand(HumanoidRenderState renderState, HumanoidArm arm, PoseStack poseStack) {
+		this.root.translateAndRotate(poseStack);
+		ModelPart modelpart = this.getArm(arm);
+		if (this.slim) {
+			float f = 0.5F * (float) (arm == HumanoidArm.RIGHT ? 1 : -1);
+			modelpart.x += f;
+			modelpart.translateAndRotate(poseStack);
+			modelpart.x -= f;
+		} else {
+			modelpart.translateAndRotate(poseStack);
+		}
 	}
 }

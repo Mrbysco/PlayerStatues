@@ -1,27 +1,32 @@
 package com.shynieke.playerstatues.blockentity;
 
-import com.mojang.authlib.GameProfile;
 import com.shynieke.playerstatues.PlayerStatuesMod;
 import com.shynieke.playerstatues.registry.ModRegistry;
-import com.shynieke.playerstatues.util.SkinUtil;
-import net.minecraft.Util;
+import com.shynieke.playerstatues.util.UsernameUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Nameable;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Optional;
 
 public class PlayerBlockEntity extends BlockEntity implements Nameable {
 	@Nullable
@@ -32,66 +37,80 @@ public class PlayerBlockEntity extends BlockEntity implements Nameable {
 	}
 
 	@Override
-	public void loadAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
-		super.loadAdditional(compound, lookupProvider);
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
 
-		if (compound.contains("profile")) {
-			ResolvableProfile.CODEC
-					.parse(NbtOps.INSTANCE, compound.get("profile"))
-					.resultOrPartial(error -> PlayerStatuesMod.LOGGER.error("Failed to load profile from player statue: {}", error))
-					.ifPresent(this::setPlayerProfile);
-		}
+		Optional<ResolvableProfile> optionalProfile = input.read("profile", ResolvableProfile.CODEC);
+		optionalProfile.ifPresent(this::setPlayerProfile);
 	}
 
 	@Override
-	public void saveAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
-		super.saveAdditional(compound, lookupProvider);
-		if (this.playerProfile != null) {
-			compound.put("profile", ResolvableProfile.CODEC.encodeStart(NbtOps.INSTANCE, this.playerProfile).getOrThrow());
-		}
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		if (this.playerProfile != null)
+			output.store("profile", ResolvableProfile.CODEC, this.playerProfile);
+
 	}
 
-	@Override
 	public void saveToItem(ItemStack stack, HolderLookup.Provider registries) {
-		super.saveToItem(stack, registries);
+		try (ProblemReporter.ScopedCollector problemreporter$scopedcollector = new ProblemReporter.ScopedCollector(PlayerStatuesMod.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(problemreporter$scopedcollector, registries);
+			saveCustomOnly(output);
+			removeComponentsFromTag(output);
+
+			BlockItem.setBlockEntityData(stack, this.getType(), output);
+			stack.applyComponents(this.collectComponents());
+		}
 	}
 
 	@Override
-	protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
-		super.applyImplicitComponents(input);
-		this.setPlayerProfileFromName(input.get(DataComponents.CUSTOM_NAME));
-		this.setPlayerProfile(input.get(DataComponents.PROFILE));
+	protected void applyImplicitComponents(DataComponentGetter getter) {
+		super.applyImplicitComponents(getter);
+		this.setPlayerProfileFromName(getter.get(DataComponents.CUSTOM_NAME));
+		if (getter.has(DataComponents.PROFILE))
+			this.setPlayerProfile(getter.get(DataComponents.PROFILE));
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
-		super.removeComponentsFromTag(tag);
-		tag.remove("profile");
+	protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+		super.collectImplicitComponents(builder);
+		builder.set(DataComponents.CUSTOM_NAME, this.getName());
+		builder.set(DataComponents.PROFILE, this.playerProfile);
 	}
 
 	@Override
-	public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
-		CompoundTag compoundNBT = pkt.getTag();
-		handleUpdateTag(compoundNBT, lookupProvider);
+	public void removeComponentsFromTag(ValueOutput output) {
+		super.removeComponentsFromTag(output);
+		output.discard("profile");
 	}
 
+
 	@Override
-	public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-		super.handleUpdateTag(tag, lookupProvider);
+	public void onDataPacket(Connection net, ValueInput valueInput) {
+		super.onDataPacket(net, valueInput);
 	}
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider lookupProvider) {
-		CompoundTag nbt = new CompoundTag();
-		this.saveAdditional(nbt, lookupProvider);
-		return nbt;
+		CompoundTag tag = new CompoundTag();
+		try (ProblemReporter.ScopedCollector problemreporter$scopedcollector = new ProblemReporter.ScopedCollector(PlayerStatuesMod.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(problemreporter$scopedcollector, lookupProvider);
+			this.saveAdditional(output);
+			tag.merge(output.buildResult());
+		}
+		return tag;
 	}
 
 	@Override
 	public CompoundTag getPersistentData() {
-		CompoundTag nbt = new CompoundTag();
-		this.saveAdditional(nbt, level != null ? level.registryAccess() : VanillaRegistries.createLookup());
-		return nbt;
+		CompoundTag tag = new CompoundTag();
+		try (ProblemReporter.ScopedCollector problemreporter$scopedcollector = new ProblemReporter.ScopedCollector(PlayerStatuesMod.LOGGER)) {
+			HolderLookup.Provider lookupProvider = this.level != null ? this.level.registryAccess() : VanillaRegistries.createLookup();
+			TagValueOutput output = TagValueOutput.createWithContext(problemreporter$scopedcollector, lookupProvider);
+			this.saveAdditional(output);
+			tag.merge(output.buildResult());
+		}
+		return tag;
 	}
 
 	@Nullable
@@ -111,11 +130,7 @@ public class PlayerBlockEntity extends BlockEntity implements Nameable {
 	}
 
 	public void setPlayerProfile(@Nullable ResolvableProfile profile) {
-		synchronized (this) {
-			this.playerProfile = profile;
-		}
-
-		this.updateOwnerProfile();
+		this.playerProfile = profile;
 	}
 
 	public void setPlayerProfileFromName(@Nullable Component component) {
@@ -128,22 +143,11 @@ public class PlayerBlockEntity extends BlockEntity implements Nameable {
 			boolean emptyFlag = stackName.isEmpty();
 
 			if (!spaceFlag && !emptyFlag) {
-				GameProfile newProfile = new GameProfile(Util.NIL_UUID, stackName);
-				this.setPlayerProfile(new ResolvableProfile(newProfile));
+				String safeName = UsernameUtil.getSafeUsername(stackName);
+				this.setPlayerProfile(ResolvableProfile.createUnresolved(safeName));
 			}
 		} else {
-			this.setPlayerProfile(new ResolvableProfile(new GameProfile(Util.NIL_UUID, "steve")));
-		}
-	}
-
-	private void updateOwnerProfile() {
-		if (this.playerProfile != null && !this.playerProfile.isResolved()) {
-			SkinUtil.resolve(this.playerProfile).thenAcceptAsync(profile -> {
-				this.playerProfile = profile;
-				this.setChanged();
-			}, SkinUtil.CHECKED_MAIN_THREAD_EXECUTOR);
-		} else {
-			this.setChanged();
+			this.setPlayerProfile(ResolvableProfile.createUnresolved("steve"));
 		}
 	}
 

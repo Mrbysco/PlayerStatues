@@ -1,20 +1,14 @@
 package com.shynieke.playerstatues;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
-import com.shynieke.playerstatues.client.ClientHandler;
 import com.shynieke.playerstatues.config.PlayerStatuesConfig;
 import com.shynieke.playerstatues.item.PlayerItem;
-import com.shynieke.playerstatues.network.ModNetworking;
 import com.shynieke.playerstatues.registry.ModEntities;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import com.shynieke.playerstatues.registry.ModSerializers;
-import com.shynieke.playerstatues.util.SkinUtil;
-import net.minecraft.Util;
+import com.shynieke.playerstatues.util.UsernameUtil;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -29,9 +23,8 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import org.slf4j.Logger;
 
 import java.util.Locale;
@@ -52,44 +45,30 @@ public class PlayerStatuesMod {
 		ModRegistry.BLOCKS.register(eventBus);
 		ModRegistry.ITEMS.register(eventBus);
 		ModRegistry.BLOCK_ENTITIES.register(eventBus);
+		ModRegistry.CREATIVE_MODE_TABS.register(eventBus);
 
 		eventBus.addListener(ModEntities::registerEntityAttributes);
-		eventBus.addListener(ModNetworking::setupPackets);
 		eventBus.addListener(this::addTabContents);
-		NeoForge.EVENT_BUS.addListener(this::serverAboutToStart);
 		NeoForge.EVENT_BUS.addListener(this::onAnvilRepair);
 
 		if (dist.isClient()) {
 			container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-			eventBus.addListener(ClientHandler::doClientStuff);
-			eventBus.addListener(ClientHandler::registerEntityRenders);
-			eventBus.addListener(ClientHandler::registerLayerDefinitions);
-			NeoForge.EVENT_BUS.addListener(ClientHandler::onLogin);
-			NeoForge.EVENT_BUS.addListener(ClientHandler::onRespawn);
 		}
 	}
 
-	public static ResourceLocation modLoc(String name) {
-		return ResourceLocation.fromNamespaceAndPath(MOD_ID, name);
+	public static Identifier modLoc(String name) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, name);
 	}
 
-	public void serverAboutToStart(final ServerAboutToStartEvent event) {
-		MinecraftServer server = event.getServer();
-		SkinUtil.setup(server.services, server);
-		GameProfileCache.setUsesAuthentication(server.usesAuthentication());
-	}
-
-	public void onAnvilRepair(final AnvilRepairEvent event) {
-		ItemStack result = event.getOutput();
+	public void onAnvilRepair(final AnvilUpdateEvent event) {
+		ItemStack result = event.getOutput().copy();
 		if (result.getItem() instanceof PlayerItem && result.has(DataComponents.CUSTOM_NAME)) {
 			String stackName = result.getHoverName().getString().toLowerCase(Locale.ROOT);
 			boolean validFlag = !stackName.isEmpty() && !stackName.contains(" ");
 			if (validFlag) {
-				SkinUtil.fetchGameProfile(stackName)
-						.thenAccept(
-								profile ->
-										result.set(DataComponents.PROFILE, new ResolvableProfile(profile.orElse(new GameProfile(Util.NIL_UUID, stackName))))
-						);
+				String safeUsername = UsernameUtil.getSafeUsername(stackName);
+				result.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(safeUsername));
+				event.setOutput(result);
 			}
 		}
 	}
@@ -100,6 +79,9 @@ public class PlayerStatuesMod {
 		}
 		if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
 			event.accept(ModRegistry.PLAYER_STATUE.get());
+		}
+		if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+			event.accept(ModRegistry.PLAYER_DOLL.get());
 		}
 	}
 }

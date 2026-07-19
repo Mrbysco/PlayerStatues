@@ -16,7 +16,6 @@ public class ClientPayloadHandler {
 
 	public void handleData(final PlayerStatueScreenData data, final IPayloadContext context) {
 		context.enqueueWork(() -> {
-					//Open Captcha Screen
 					Minecraft mc = Minecraft.getInstance();
 					Entity entity = mc.level.getEntity(data.entityID());
 					if (entity instanceof PlayerStatue playerStatue) {

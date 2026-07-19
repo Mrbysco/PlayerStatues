@@ -1,3 +1,33 @@
 {
-  "parent": "player_statues:block/player_statue"
+  "parent": "playerstatues:block/player_statue",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ]
+    },
+    "head": {
+      "translation": [
+        0,
+        6.2608,
+        0
+      ]
+    }
+  },
+  "gui_light": "front",
+  "textures": {
+    "particle": "player_statues:block/player_statue"
+  }
 }

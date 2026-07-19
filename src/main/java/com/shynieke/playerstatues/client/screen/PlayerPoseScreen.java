@@ -11,25 +11,33 @@ import com.shynieke.playerstatues.network.message.PlayerStatueSyncData;
 import com.shynieke.playerstatues.util.PlayerStatueData;
 import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.Rotations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.NotNull;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+import java.util.Locale;
+import java.util.Optional;
 
 @SuppressWarnings("rawtypes")
-@OnlyIn(Dist.CLIENT)
 public class PlayerPoseScreen extends Screen {
 	private final PlayerStatue playerStatueEntity;
 	private final PlayerStatueData playerStatueData;
@@ -55,20 +63,31 @@ public class PlayerPoseScreen extends Screen {
 		this.playerStatueEntity = playerStatue;
 
 		this.playerStatueData = new PlayerStatueData();
-		this.playerStatueData.readFromNBT(playerStatueEntity.saveWithoutId(new CompoundTag()));
+		try (ProblemReporter.ScopedCollector problemreporter$scopedcollector = new ProblemReporter.ScopedCollector(PlayerStatuesMod.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(problemreporter$scopedcollector, playerStatueEntity.registryAccess());
+			playerStatueEntity.saveWithoutId(output);
+			CompoundTag tag = output.buildResult();
+
+			if (tag.getCompoundOrEmpty("Pose").isEmpty()) {
+				CompoundTag poseTag = PlayerStatue.writeAllPoses(playerStatueEntity);
+				tag.put("Pose", poseTag);
+			}
+			this.playerStatueData.readFromNBT(tag);
+		}
 
 		this.allowScrolling = PlayerStatuesConfig.CLIENT.allowScrolling.get();
 
 		for (int i = 0; i < this.buttonLabels.length; i++)
-			this.buttonLabels[i] = I18n.get(String.format("%s.pose.gui.label." + this.buttonLabels[i], PlayerStatuesMod.MOD_ID));
+			this.buttonLabels[i] = I18n.get(String.format(Locale.ROOT, "%s.pose.gui.label." + this.buttonLabels[i], PlayerStatuesMod.MOD_ID));
 		for (int i = 0; i < this.sliderLabels.length; i++)
-			this.sliderLabels[i] = I18n.get(String.format("%s.pose.gui.label." + this.sliderLabels[i], PlayerStatuesMod.MOD_ID));
+			this.sliderLabels[i] = I18n.get(String.format(Locale.ROOT, "%s.pose.gui.label." + this.sliderLabels[i], PlayerStatuesMod.MOD_ID));
 	}
 
 	public static void openScreen(PlayerStatue playerStatue) {
 		Minecraft.getInstance().setScreen(new PlayerPoseScreen(playerStatue));
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	protected void init() {
 		super.init();
@@ -111,7 +130,6 @@ public class PlayerPoseScreen extends Screen {
 			toggleButton.setValue(!toggleButton.getValue());
 			this.textFieldUpdated();
 		}).bounds(offsetX, offsetY + rowOffset * 5, 40, 20).build());
-		//noinspection unchecked
 		this.addRenderableWidget(this.forceModelType = new EnumCycleButton.Builder(this.playerStatueData.modelType, "modeltype", PlayerStatueData.MODEL_TYPE.values(), (button) -> {
 			EnumCycleButton optionCycleButton = ((EnumCycleButton) button);
 			optionCycleButton.cycleValue();
@@ -158,7 +176,7 @@ public class PlayerPoseScreen extends Screen {
 					clipboardData = this.minecraft.keyboardHandler.getClipboard();
 				}
 				if (clipboardData != null) {
-					CompoundTag compound = TagParser.parseTag(clipboardData);
+					CompoundTag compound = TagParser.parseCompoundFully(clipboardData);
 					this.readFieldsFromNBT(compound);
 					this.updateEntity(compound);
 				}
@@ -190,35 +208,33 @@ public class PlayerPoseScreen extends Screen {
 	}
 
 	@Override
-	public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-		// Draw gui title
-		guiGraphics.drawCenteredString(font, I18n.get(String.format("%s.pose.gui.title", PlayerStatuesMod.MOD_ID)),
-				this.width / 2, 20, 0xFFFFFF);
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
 
+		// Draw gui title
+		guiGraphics.centeredText(font, I18n.get(String.format("%s.pose.gui.title", PlayerStatuesMod.MOD_ID)),
+				this.width / 2, 20, ARGB.opaque(0xFFFFFF));
 		int offsetY = 50;
 
 		// left column labels
 		int offsetX = 20;
 		for (int i = 0; i < this.buttonLabels.length; i++) {
-			int x = offsetX;
 			int y = offsetY + (i * 22) + (11 - (this.font.lineHeight / 2));
-			guiGraphics.drawString(font, this.buttonLabels[i], x, y, 0xA0A0A0, false);
+			guiGraphics.text(font, this.buttonLabels[i], offsetX, y, ARGB.opaque(0xA0A0A0), false);
 		}
 
 		// right column labels
 		offsetX = this.width - 20 - 100;
 		// x, y, z
-		guiGraphics.drawString(font, "X", offsetX, 37, 0xA0A0A0, false);
-		guiGraphics.drawString(font, "Y", offsetX + (35), 37, 0xA0A0A0, false);
-		guiGraphics.drawString(font, "Z", offsetX + (2 * 35), 37, 0xA0A0A0, false);
+		guiGraphics.text(font, "X", offsetX, 37, ARGB.opaque(0xA0A0A0), false);
+		guiGraphics.text(font, "Y", offsetX + (35), 37, ARGB.opaque(0xA0A0A0), false);
+		guiGraphics.text(font, "Z", offsetX + (2 * 35), 37, ARGB.opaque(0xA0A0A0), false);
 		// pose textboxes
 		for (int i = 0; i < this.sliderLabels.length; i++) {
 			int x = offsetX - this.font.width(this.sliderLabels[i]) - 10;
 			int y = offsetY + (i * 22) + (10 - (this.font.lineHeight / 2));
-			guiGraphics.drawString(font, this.sliderLabels[i], x, y, 0xA0A0A0, false);
+			guiGraphics.text(font, this.sliderLabels[i], x, y, ARGB.opaque(0xA0A0A0), false);
 		}
-
-		super.render(guiGraphics, mouseX, mouseY, partialTicks);
 	}
 
 	@Override
@@ -228,8 +244,8 @@ public class PlayerPoseScreen extends Screen {
 	}
 
 	@Override
-	public boolean charTyped(char codePoint, int modifiers) {
-		boolean typed = super.charTyped(codePoint, modifiers);
+	public boolean charTyped(CharacterEvent event) {
+		boolean typed = super.charTyped(event);
 		if (typed) {
 			this.textFieldUpdated();
 		}
@@ -237,12 +253,12 @@ public class PlayerPoseScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double delta, double delta2) {
-		var multiplier = Screen.hasShiftDown() ? 10.0f : 1.0f;
-		if (allowScrolling && delta > 0) {
+	public boolean mouseScrolled(double mouseX, double mouseY, double xScroll, double yScroll) {
+		var multiplier = minecraft.hasShiftDown() ? 10.0f : 1.0f;
+		if (allowScrolling && yScroll > 0) {
 			//Add 1 to the value
-			if (rotationTextField.isFocused()) {
-				float nextValue = (rotationTextField.getFloat() + multiplier * rotationTextField.scrollMultiplier) % rotationTextField.modValue;
+			if (rotationTextField.canConsumeInput()) {
+				int nextValue = (int) (rotationTextField.getFloat() + (1 * multiplier));
 				rotationTextField.setValue(String.valueOf(nextValue));
 				rotationTextField.setCursorPosition(0);
 				rotationTextField.setHighlightPos(0);
@@ -250,7 +266,7 @@ public class PlayerPoseScreen extends Screen {
 				return true;
 			}
 			for (NumberFieldBox textField : this.poseTextFields) {
-				if (textField.isHoveredOrFocused()) {
+				if (textField.canConsumeInput()) {
 					float nextValue = (textField.getFloat() + multiplier * textField.scrollMultiplier) % textField.modValue;
 					textField.setValue(String.valueOf(nextValue));
 					textField.setCursorPosition(0);
@@ -259,10 +275,10 @@ public class PlayerPoseScreen extends Screen {
 					return true;
 				}
 			}
-		} else if (allowScrolling && delta < 0) {
+		} else if (allowScrolling && yScroll < 0) {
 			//Remove 1 to the value
-			if (rotationTextField.isFocused()) {
-				float previousValue = (rotationTextField.getFloat() - multiplier * rotationTextField.scrollMultiplier) % rotationTextField.modValue;
+			if (rotationTextField.canConsumeInput()) {
+				int previousValue = (int) (rotationTextField.getFloat() - (1 * multiplier));
 				rotationTextField.setValue(String.valueOf(previousValue));
 				rotationTextField.setCursorPosition(0);
 				rotationTextField.setHighlightPos(0);
@@ -270,7 +286,7 @@ public class PlayerPoseScreen extends Screen {
 				return true;
 			}
 			for (NumberFieldBox textField : this.poseTextFields) {
-				if (textField.isHoveredOrFocused()) {
+				if (textField.canConsumeInput()) {
 					float previousValue = (textField.getFloat() - multiplier * textField.scrollMultiplier) % textField.modValue;
 					textField.setValue(String.valueOf(previousValue));
 					textField.setCursorPosition(0);
@@ -280,53 +296,51 @@ public class PlayerPoseScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseScrolled(mouseX, mouseY, delta, delta2);
+		return super.mouseScrolled(mouseX, mouseY, xScroll, yScroll);
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == 15) { //Tab
+	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == 15) { //Tab
 			for (int i = 0; i < this.poseTextFields.length; i++) {
 				if (this.poseTextFields[i].isFocused()) {
 					this.textFieldUpdated();
 					this.poseTextFields[i].moveCursorToEnd(false);
 					this.poseTextFields[i].setFocused(false);
 
-					int j = (!Screen.hasShiftDown() ? (i == this.poseTextFields.length - 1 ? 0 : i + 1) : (i == 0 ? this.poseTextFields.length - 1 : i - 1));
+					int j = (!minecraft.hasShiftDown() ? (i == this.poseTextFields.length - 1 ? 0 : i + 1) : (i == 0 ? this.poseTextFields.length - 1 : i - 1));
 					this.poseTextFields[j].setFocused(true);
 					this.poseTextFields[j].moveCursorTo(0, false);
 					this.poseTextFields[j].setHighlightPos(this.poseTextFields[j].getValue().length());
 				}
 			}
 		} else {
-			if (this.rotationTextField.keyPressed(keyCode, scanCode, modifiers)) {
+			if (this.rotationTextField.keyPressed(event)) {
 				this.textFieldUpdated();
 				return true;
-			} else if (this.YOffsetTextField.keyPressed(keyCode, scanCode, modifiers)) {
+			} else if (this.YOffsetTextField.keyPressed(event)) {
 				this.textFieldUpdated();
 				return true;
 			} else {
 				for (NumberFieldBox textField : this.poseTextFields) {
-					if (textField.keyPressed(keyCode, scanCode, modifiers)) {
+					if (textField.keyPressed(event)) {
+						this.textFieldUpdated();
 						return true;
 					}
 				}
-				this.textFieldUpdated();
 			}
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		this.rotationTextField.mouseClicked(mouseX, mouseY, button);
-		this.YOffsetTextField.mouseClicked(mouseX, mouseY, button);
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		this.rotationTextField.mouseClicked(event, doubleClick);
+		this.YOffsetTextField.mouseClicked(event, doubleClick);
 		for (NumberFieldBox textField : this.poseTextFields) {
-			textField.mouseClicked(mouseX, mouseY, button);
+			textField.mouseClicked(event, doubleClick);
 		}
-		this.textFieldUpdated();
-
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	protected void textFieldUpdated() {
@@ -384,12 +398,12 @@ public class PlayerPoseScreen extends Screen {
 		poseRightArmTag.add(FloatTag.valueOf(this.poseTextFields[17].getFloat()));
 		poseTag.put("RightArm", poseRightArmTag);
 
-		var offsetX = this.poseTextFields[18].getFloat();
-		var offsetY = this.poseTextFields[19].getFloat();
-		var offsetZ = this.poseTextFields[20].getFloat();
-		var offsetXDiff = offsetX - this.lastSendOffset.x;
-		var offsetYDiff = offsetY - this.lastSendOffset.y;
-		var offsetZDiff = offsetZ - this.lastSendOffset.z;
+		float offsetX = this.poseTextFields[18].getFloat();
+		float offsetY = this.poseTextFields[19].getFloat();
+		float offsetZ = this.poseTextFields[20].getFloat();
+		double offsetXDiff = offsetX - this.lastSendOffset.x;
+		double offsetYDiff = offsetY - this.lastSendOffset.y;
+		double offsetZDiff = offsetZ - this.lastSendOffset.z;
 		ListTag positionOffset = new ListTag();
 		positionOffset.add(DoubleTag.valueOf(offsetXDiff));
 		positionOffset.add(DoubleTag.valueOf(offsetYDiff));
@@ -403,31 +417,91 @@ public class PlayerPoseScreen extends Screen {
 
 	@SuppressWarnings("unchecked")
 	private void readFieldsFromNBT(CompoundTag compound) {
-		PlayerStatueData statueData = new PlayerStatueData();
-		statueData.readFromNBT(compound);
+		CompoundTag armorStandTag = this.playerStatueData.writeToNBT();
+		armorStandTag.merge(compound);
+		this.playerStatueData.readFromNBT(armorStandTag);
 
-		this.smallButton.setValue(statueData.small);
-		this.lockButton.setValue(statueData.locked);
-		this.nameVisibleButton.setValue(statueData.nameVisible);
-		this.noGravityButton.setValue(statueData.noGravity);
+		this.smallButton.setValue(this.playerStatueData.small);
+		this.lockButton.setValue(this.playerStatueData.locked);
+		this.nameVisibleButton.setValue(this.playerStatueData.nameVisible);
+		this.noGravityButton.setValue(this.playerStatueData.noGravity);
 
-		this.YOffsetTextField.setValue(String.valueOf((double) statueData.yOffset));
-		this.rotationTextField.setValue(String.valueOf((int) statueData.rotation));
-		this.forceModelType.setValue(this.forceModelType.findValue(statueData.modelType));
+		this.YOffsetTextField.setValue(String.valueOf((double) this.playerStatueData.yOffset));
+		this.forceModelType.setValue(this.forceModelType.findValue(this.playerStatueData.modelType));
 
-		for (int i = 0; i < this.poseTextFields.length; i++) {
-			this.poseTextFields[i].setValue(String.valueOf((int) statueData.pose[i]));
+		// Set rotation text field
+		Optional<Vec2> rotation = compound.read("Rotation", Vec2.CODEC);
+		if (rotation.isPresent()) {
+			this.rotationTextField.setValue(String.valueOf(rotation.get().x));
+		}
+
+		// Set pose text fields
+		CompoundTag poseTag = compound.getCompoundOrEmpty("Pose");
+
+		Rotations poseHeadTag = poseTag.read("Head", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[0].setValue(String.valueOf(poseHeadTag.x()));
+		this.poseTextFields[1].setValue(String.valueOf(poseHeadTag.y()));
+		this.poseTextFields[2].setValue(String.valueOf(poseHeadTag.z()));
+
+		Rotations poseBodyTag = poseTag.read("Body", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[3].setValue(String.valueOf(poseBodyTag.x()));
+		this.poseTextFields[4].setValue(String.valueOf(poseBodyTag.y()));
+		this.poseTextFields[5].setValue(String.valueOf(poseBodyTag.z()));
+
+		Rotations poseLeftLegTag = poseTag.read("LeftLeg", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[6].setValue(String.valueOf(poseLeftLegTag.x()));
+		this.poseTextFields[7].setValue(String.valueOf(poseLeftLegTag.y()));
+		this.poseTextFields[8].setValue(String.valueOf(poseLeftLegTag.z()));
+
+		Rotations poseRightLegTag = poseTag.read("RightLeg", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[9].setValue(String.valueOf(poseRightLegTag.x()));
+		this.poseTextFields[10].setValue(String.valueOf(poseRightLegTag.y()));
+		this.poseTextFields[11].setValue(String.valueOf(poseRightLegTag.z()));
+
+		Rotations poseLeftArmTag = poseTag.read("LeftArm", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[12].setValue(String.valueOf(poseLeftArmTag.x()));
+		this.poseTextFields[13].setValue(String.valueOf(poseLeftArmTag.y()));
+		this.poseTextFields[14].setValue(String.valueOf(poseLeftArmTag.z()));
+
+		Rotations poseRightArmTag = poseTag.read("RightArm", Rotations.CODEC).orElse(new Rotations(0f, 0f, 0f)); // 5 is the type for float
+		this.poseTextFields[15].setValue(String.valueOf(poseRightArmTag.x()));
+		this.poseTextFields[16].setValue(String.valueOf(poseRightArmTag.y()));
+		this.poseTextFields[17].setValue(String.valueOf(poseRightArmTag.z()));
+
+		// Set position offsets
+		Optional<Vec3> optionalOffset = compound.read("Move", Vec3.CODEC);
+		if (optionalOffset.isPresent()) {
+			Vec3 offset = optionalOffset.get();
+			this.poseTextFields[18].setValue(String.valueOf(offset.x() + this.lastSendOffset.x));
+			this.poseTextFields[19].setValue(String.valueOf(offset.y() + this.lastSendOffset.y));
+			this.poseTextFields[20].setValue(String.valueOf(offset.z() + this.lastSendOffset.z));
+			this.lastSendOffset = new Vec3(
+					offset.x() + this.lastSendOffset.x,
+					offset.y() + this.lastSendOffset.y,
+					offset.z() + this.lastSendOffset.z
+			);
 		}
 	}
 
 	private void updateEntity(CompoundTag compound) {
-		CompoundTag CompoundTag = this.playerStatueEntity.saveWithoutId(new CompoundTag()).copy();
-		CompoundTag.merge(compound);
-		this.playerStatueEntity.clientLock = 0;
-		this.playerStatueEntity.load(CompoundTag);
-		this.playerStatueEntity.clientLock = 5;
+		try (ProblemReporter.ScopedCollector problemreporter$scopedcollector = new ProblemReporter.ScopedCollector(PlayerStatuesMod.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(problemreporter$scopedcollector, this.playerStatueEntity.registryAccess());
 
-		PacketDistributor.sendToServer(new PlayerStatueSyncData(playerStatueEntity.getUUID(), compound));
+			// Save the player statue's current state without an ID
+			this.playerStatueEntity.saveWithoutId(output);
+			// Build the result compound tag from the output
+			CompoundTag outputCompound = output.buildResult();
+			// Merge the provided compound data into the output compound
+			outputCompound.merge(compound);
+
+			// Load the player statue with the updated compound data
+			this.playerStatueEntity.clientLock = 0;
+			this.playerStatueEntity.load(TagValueInput.create(ProblemReporter.DISCARDING, this.playerStatueEntity.registryAccess(), outputCompound));
+			this.playerStatueEntity.clientLock = 5;
+
+			ClientPacketDistributor.sendToServer(new PlayerStatueSyncData(playerStatueEntity.getUUID(), outputCompound));
+
+		}
 	}
 
 	@Override

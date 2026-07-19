@@ -1,7 +1,7 @@
 package com.shynieke.playerstatues.config;
 
 import com.shynieke.playerstatues.PlayerStatuesMod;
-import com.shynieke.playerstatues.client.renderer.PlayerBER;
+import com.shynieke.playerstatues.client.renderer.PlayerBlockRenderer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -45,7 +45,7 @@ public class PlayerStatuesConfig {
 
 	@SubscribeEvent
 	public static void onLoad(final ModConfigEvent configEvent) {
-		PlayerBER.defaultTexture = DefaultPlayerSkin.DEFAULT_SKINS[CLIENT.defaultSkin.get()].texture();
+		PlayerBlockRenderer.defaultTexture = DefaultPlayerSkin.DEFAULT_SKINS[CLIENT.defaultSkin.get()].body().texturePath();
 	}
 
 	@SubscribeEvent
