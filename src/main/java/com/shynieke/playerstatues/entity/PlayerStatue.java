@@ -147,6 +147,7 @@ public class PlayerStatue extends LivingEntity {
 		builder.define(RIGHT_LEG_ROTATION, DEFAULT_RIGHTLEG_ROTATION);
 		builder.define(LOCKED_BY_UUID, Optional.empty());
 		builder.define(MODEL_TYPE, DEFAULT_MODEL);
+		builder.define(USED_UPGRADE_ITEM, ItemStack.EMPTY);
 	}
 
 	public Optional<ResolvableProfile> getGameProfile() {
