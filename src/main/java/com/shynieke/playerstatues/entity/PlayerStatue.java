@@ -3,7 +3,6 @@ package com.shynieke.playerstatues.entity;
 import com.mojang.authlib.GameProfile;
 import com.shynieke.playerstatues.PlayerStatuesMod;
 import com.shynieke.playerstatues.network.message.PlayerStatueScreenData;
-import com.shynieke.playerstatues.registry.ModEntities;
 import com.shynieke.playerstatues.registry.ModRegistry;
 import com.shynieke.playerstatues.registry.ModSerializers;
 import com.shynieke.playerstatues.util.PlayerStatueData;
@@ -92,11 +91,6 @@ public class PlayerStatue extends LivingEntity {
 
 	public PlayerStatue(EntityType<? extends PlayerStatue> entityType, Level level) {
 		super(entityType, level);
-	}
-
-	public PlayerStatue(Level level, double posX, double posY, double posZ) {
-		this(ModEntities.PLAYER_STATUE_ENTITY.get(), level);
-		this.setPos(posX, posY, posZ);
 	}
 
 	public int clientLock = 0;
