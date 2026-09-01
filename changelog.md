@@ -1,1 +1,1 @@
-* Initial update to 1.21.1
+* Fix inability to turn player statue into a posable entity
