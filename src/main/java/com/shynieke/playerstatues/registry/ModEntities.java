@@ -23,7 +23,7 @@ public class ModEntities {
 					.clientTrackingRange(32)
 					.updateInterval(2)
 	);
-	
+
 	public static void registerEntityAttributes(EntityAttributeCreationEvent event) {
 		event.put(ModEntities.PLAYER_STATUE_ENTITY.get(), PlayerStatue.createAttributes().build());
 	}

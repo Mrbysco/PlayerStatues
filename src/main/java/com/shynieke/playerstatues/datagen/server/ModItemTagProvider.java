@@ -22,12 +22,12 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
 	@Override
 	public void addTags(HolderLookup.@NotNull Provider lookupProvider) {
-		this.tag(PlayerStatuesMod.UPGRADE_ITEM).add(Items.PHANTOM_MEMBRANE);
+		this.tag(PlayerStatuesMod.UPGRADE_ITEM).add(Items.PHANTOM_MEMBRANE.builtInRegistryHolder().key());
 
-		this.tag(curiosTag("feet")).add(ModRegistry.PLAYER_STATUE.get().asItem(), ModRegistry.PLAYER_DOLL.get().asItem());
-		this.tag(curiosTag("belt")).add(ModRegistry.PLAYER_STATUE.get().asItem(), ModRegistry.PLAYER_DOLL.get().asItem());
-		this.tag(curiosTag("body")).add(ModRegistry.PLAYER_STATUE.get().asItem(), ModRegistry.PLAYER_DOLL.get().asItem());
-		this.tag(curiosTag("head")).add(ModRegistry.PLAYER_STATUE.get().asItem(), ModRegistry.PLAYER_DOLL.get().asItem());
+		this.tag(curiosTag("feet")).add(ModRegistry.PLAYER_STATUE.get().asItem().builtInRegistryHolder().key(), ModRegistry.PLAYER_DOLL.getKey());
+		this.tag(curiosTag("belt")).add(ModRegistry.PLAYER_STATUE.get().asItem().builtInRegistryHolder().key(), ModRegistry.PLAYER_DOLL.getKey());
+		this.tag(curiosTag("body")).add(ModRegistry.PLAYER_STATUE.get().asItem().builtInRegistryHolder().key(), ModRegistry.PLAYER_DOLL.getKey());
+		this.tag(curiosTag("head")).add(ModRegistry.PLAYER_STATUE.get().asItem().builtInRegistryHolder().key(), ModRegistry.PLAYER_DOLL.getKey());
 	}
 
 	private TagKey<Item> curiosTag(String name) {

@@ -16,6 +16,6 @@ Adds armor stand like entity that render with player skins
 [[dependencies.player_statues]]
 modId="minecraft"
 type="required"
-versionRange="[26.1.1,)"
+versionRange="[26.2,)"
 ordering="NONE"
 side="BOTH"

@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PostSpawnProcessor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
@@ -39,8 +40,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Consumer;
 
 public class PlayerStatueBlock extends AbstractBaseBlock {
 
@@ -118,9 +117,9 @@ public class PlayerStatueBlock extends AbstractBaseBlock {
 			} else {
 				if (stack.is(PlayerStatuesMod.UPGRADE_ITEM)) {
 					if (level instanceof ServerLevel serverLevel) {
-						Consumer<PlayerStatue> consumer = EntityType.appendCustomEntityStackConfig((statue) -> {
+						PostSpawnProcessor<PlayerStatue> spawnProcessor = EntityType.appendCustomEntityStackConfig((statue) -> {
 						}, serverLevel, stack, playerIn);
-						PlayerStatue playerStatueEntity = ModEntities.PLAYER_STATUE_ENTITY.get().create(serverLevel, consumer, pos, EntitySpawnReason.SPAWN_ITEM_USE, true, true);
+						PlayerStatue playerStatueEntity = ModEntities.PLAYER_STATUE_ENTITY.get().create(serverLevel, spawnProcessor, pos, EntitySpawnReason.SPAWN_ITEM_USE, true, true);
 						if (playerStatueEntity == null) {
 							return InteractionResult.FAIL;
 						}
